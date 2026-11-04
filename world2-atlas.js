@@ -36,3 +36,36 @@
   return `<div class="atlas-layout w2-region-layout"><div class="w2-region-scroll" tabindex="0" aria-label="몽글 오븐 마을 지도 · 옆으로 밀어 다른 지역 보기"><div class="painted-atlas w2-region-atlas"><img class="atlas-painting" src="assets/world2/atlas-island-w2.png" alt="반죽 언덕에 둘러싸인 몽글 오븐 마을. 중앙 광장, 북쪽 풍차와 지하 저장고·초코 동굴." draggable="false"><svg class="atlas-routes" viewBox="0 0 1000 666.7" aria-hidden="true">${links.join('')}</svg>${pins}</div></div><aside class="atlas-sidebar"><span class="atlas-kicker">두 번째 밤 · 발견 ${s.visited.filter(i=>i>=10&&i<20).length} / 10</span><label for="atlasSelect">지역 살펴보기</label><select id="atlasSelect">${DREAM_CONTENT.maps.slice(10).map((m,i)=>`<option value="${i+10}" ${i+10===selected?'selected':''}>${i+1}. ${esc(m.name)}${i+10===s.map?' · 현재':s.visited.includes(i+10)?' · 방문':''}</option>`).join('')}</select><div class="atlas-place-detail"><span>${selected===s.map?'현재 위치':known?'방문한 곳':'앞으로 탐험할 곳'}</span><h3>${esc(m.name)}</h3><p>${esc(m.description)}</p></div><button id="atlasTravel" disabled>이동은 연결된 포털로</button><p class="atlas-legend">★ 다음 목표 · 금색 현재 위치<br>실선 열린 길 · 점선 단서가 필요한 길<br>지도를 밀거나 지역 목록으로 살펴보세요.<br>선착장 왼쪽 포털로 잠의 항구에 돌아가요.</p><div class="atlas-tabs"><button id="islandSea" class="secondary">세계 지도</button><button id="islandLocal" class="secondary">내 주변 보기</button></div></aside></div>`;
  };
 })();
+
+// Illustrated local landmarks use the same world coordinates as traversal.
+(()=>{
+ const file='assets/world2/atlas-icons-w2.png';
+ const labels=['부푸는 반죽','설탕눈 길','제분 풍차','빵판 컨베이어','식힘망','오븐 랙 사다리','기억 저울'];
+ function icon(i){return `<svg viewBox="${(i%4)*384} ${Math.floor(i/4)*512} 384 512" aria-hidden="true"><image href="${file}" width="1536" height="1024"/></svg>`;}
+ function landmarks(s){
+  if(s.map<10||s.map>=20)return [];
+  const m=DREAM_CONTENT.maps[s.map],R=DREAM_W2_ROUTES,list=[];
+  const add=(kind,x,y,help)=>list.push({kind,x,y,label:labels[kind],help});
+  if(s.map===10)R.pads.forEach((p,i)=>add(0,p.x,R.risen(s,i)?p.y-125:p.y,R.risen(s,i)?'반죽이 부풀었어요. 위에서 점프하면 더 높이 올라가요.':'주변 밀가루뭉치를 정화하면 반죽 발판이 부풀어요.'));
+  if(s.map===13)add(1,2200,431,s.w2.snow||s.flags.w2_sugarSnowSlope?'설탕눈을 치워 위쪽 길이 열렸어요.':'설탕눈 길을 따라 내려가 단서를 찾아요.');
+  if(s.map===16)add(2,R.mill.x,R.mill.y,'풍차 끝 발판에 올라 기다린 뒤 오른쪽 위 길로 점프해요.');
+  if(s.map===15){const o=DREAM_W2_OBJECTS.find(o=>o.id==='scale');if(o)add(6,o.x,o.y,s.w2.scales>=3?'세 기억을 모았어요. 저울 앞에서 상호작용해 연결해요.':'세 갈래 길에서 기억을 찾은 뒤 중앙 저울로 돌아와요.');}
+  m.ladders.forEach(l=>add(5,l.x,(l.top+l.bottom)/2,'위·아래 방향으로 올라가거나 내려갈 수 있어요.'));
+  const cells=s.remaster.explored[m.id]||[];
+  return list.filter(o=>{const tier=Math.max(0,Math.min(2,Math.round((651-o.y)/310))),cell=tier*10+Math.max(0,Math.min(9,Math.floor(o.x/m.width*10)));return cells.includes(cell)||Math.hypot(o.x-s.x,o.y-(s.y??651))<250;});
+ }
+ window.DREAM_W2_MAP_ICONS={file,labels,landmarks,icon};
+ const open=DreamNeighborhood.open;
+ DreamNeighborhood.open=function(api,target,instruction){
+  open.call(this,api,target,instruction);
+  const s=api.state;if(s.map<10||s.map>=20)return;
+  const points=landmarks({...s,x:api.player.x,y:api.player.y}),m=DREAM_CONTENT.maps[s.map],sheet=document.getElementById('neighborhoodSheet'),legend=document.querySelector('.neighborhood-legend');
+  const help=document.getElementById('nearbyDetail');
+  function explain(o){help.replaceChildren();const h=document.createElement('h3'),p=document.createElement('p');h.textContent=o.label;p.textContent=o.help;help.append(h,p);}
+  points.forEach(o=>{const b=document.createElement('button');b.className='w2-landmark';b.style.left=o.x/m.width*100+'%';b.style.top=(o.y+200)/1050*100+'%';b.setAttribute('aria-label',o.label+' · 사용 방법 보기');b.innerHTML=icon(o.kind);b.onclick=()=>explain(o);sheet.append(b);});
+  legend.replaceChildren();const hint=document.createElement('span');hint.textContent='발견한 지형 그림을 누르면 이용 방법이 나와요.';legend.append(hint);
+  const row=document.createElement('div');row.className='w2-map-key';
+  [...new Set(points.map(o=>o.kind))].forEach(kind=>{const b=document.createElement('button');b.innerHTML=icon(kind);const text=document.createElement('span');text.textContent=labels[kind];b.append(text);b.onclick=()=>explain(points.find(o=>o.kind===kind));row.append(b);});legend.append(row);
+  if(!points.length)hint.textContent='조금 더 탐험하면 발견한 지형이 여기에 표시돼요.';
+ };
+})();
