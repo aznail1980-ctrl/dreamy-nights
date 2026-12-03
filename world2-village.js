@@ -1,5 +1,5 @@
 'use strict';
-/* Optional village life: no new main-story gates and no repeatable rewards. */
+/* Optional village life: no new main-story gates; discoveries reward once, baking consumes materials. */
 (()=>{
  const C=DREAM_CONTENT;
  const notes=[
@@ -22,14 +22,14 @@
  const original=createDreamWorld2;
  window.createDreamWorld2=function(api){
   const system=original(api),s=()=>api.state;let reading=false;
-  system.objects.push(...notes.map(n=>({...n,kind:'keepsake',label:n.name+' · 선택 탐험'})),{id:'villageThanks',map:11,x:2890,y:651,kind:'thanks',label:'봉순당 답례 바구니 · 선택 보상'});
+  system.objects.push(...notes.map(n=>({...n,kind:'keepsake',label:n.name+' · 선택 탐험'})),{id:'villageThanks',map:11,x:2890,y:651,kind:'thanks',label:'봉순당 바구니 · 답례와 간식'});
   system.objects.push({id:'villageCroi',map:11,x:850,y:651,kind:'resident',gate:'w2_coldOvenAlley',label:'돌아온 크루아와 이야기'},{id:'villageShushu',map:11,x:2680,y:651,kind:'resident',gate:'w2_sugarSnowSlope',label:'돌아온 슈슈와 이야기'});
   const nearest=system.nearest,interact=system.interact;
   system.nearest=function(){const n=nearest();if(n?.object.kind==='resident'&&!s().flags[n.object.gate])return null;return n?.object.kind==='keepsake'&&s().flags[found(n.object)]?null:n;};
   function rewardMenu(){
    const owner=s(),available=pending(owner),n=available[0],allDone=notes.every(n=>owner.flags[claimed(n)]);
    const message=n?'「'+n.name+'」을 찾아 주었구나. 필요한 걸 하나 골라.':allDone?'세 기록과 답례를 모두 챙겼어요. 봉순당에 따뜻한 이야기가 하나 더 늘었네요.':'곁길에 남은 세 가지 생활 기록을 찾아보세요. 찾지 않아도 본 이야기는 끝까지 진행할 수 있어요.';
-   api.openModal('villageThanks','봉순당의 작은 답례',`<div class="village-thanks"><p>${message}</p><small>발견 ${notes.filter(n=>owner.flags[found(n)]).length} / 3 · 받을 답례 ${available.length}개</small>${n?'<div class="village-reward-options"></div>':''}</div>`,'몽글 오븐 마을 · 선택 탐험');
+   api.openModal('villageThanks','봉순당의 답례와 간식',`<div class="village-thanks"><p>${message}</p><small>발견 ${notes.filter(n=>owner.flags[found(n)]).length} / 3 · 받을 답례 ${available.length}개</small>${n?'<div class="village-reward-options"></div>':''}</div>`,'몽글 오븐 마을 · 선택 탐험');
    // Use the existing item renderer rather than inventing a new item or icon.
    const root=document.querySelector('.village-thanks');
    if(n){const choices=root.querySelector('.village-reward-options');choices.replaceChildren();
@@ -38,6 +38,16 @@
      b.onclick=()=>{if(s()!==owner||owner.flags[claimed(n)]||!owner.flags[found(n)])return;owner.flags[claimed(n)]=true;if(id==='cookie')api.add('cookie',2);else owner.light+=20;api.save();api.refresh();api.closeModal();api.toast(title+'를 받았어요. 다음 순찰도 든든하게!',3);};
     }
    }else{const p=document.createElement('p');p.textContent=allDone?'선택 탐험 완료 · 이제 열린 길을 자유롭게 즐기세요.':'광장 위쪽 창가, 숙성실 위층, 풍차길 위쪽 곁길을 둘러보세요.';root.append(p);}
+   if(owner.flags.w2_coldOvenAlley){
+    const bake=document.createElement('button');bake.className='secondary village-bake';
+    const flour=api.own('w2Flour');bake.textContent='쿠키 1개 굽기 · 밀가루 4개 (보유 '+flour+'개)';
+    bake.disabled=flour<4||api.own('cookie')>=999;root.append(bake);
+    const hint=document.createElement('small');hint.textContent='봉순이 버터를 보태요. 쿠키는 가방에서 먹거나 Q로 마음 3을 회복해요.';root.append(hint);
+    let baked=false;bake.onclick=()=>{
+     if(baked||s()!==owner||!owner.flags.w2_coldOvenAlley||api.own('cookie')>=999||!api.take?.('w2Flour',4))return;
+     baked=true;bake.disabled=true;api.add('cookie',1);api.save();api.refresh();api.closeModal();api.toast('밀가루로 포근한 버터 쿠키 1개를 구웠어요. 가방 또는 Q로 먹어요.',4);
+    };
+   }
   }
   system.interact=function(o,resonance=false){
    if(o?.kind==='keepsake'){
@@ -58,7 +68,7 @@
   draw.call(this,map);const s=this.r.state;if(s.map<10)return;
   for(const n of notes)if(n.map===s.map&&!s.flags[found(n)]){this.w2Prop('recipe',0,n.x,n.y,70);this.text(n.name+' · 선택',n.x,n.y-88,13,'#fff0c4','center',650);}
   if(s.map!==11)return;
-  const stage=phase(s);this.w2Prop('cellar',5,2890,651,115);this.text('답례 바구니 · '+(pending(s).length?'받을 선물 '+pending(s).length:'선택 탐험'),2890,505,14,'#fff0c4','center',650);
+  const stage=phase(s);this.w2Prop('cellar',5,2890,651,115);this.text('답례 바구니 · '+(pending(s).length?'받을 선물 '+pending(s).length:'답례 · 간식 굽기'),2890,505,14,'#fff0c4','center',650);
   this.text(phases[stage].name,1660,335,19,'#fff1c6','center',700);
   if(stage>=1){this.w2Prop('oven',1,1810,651,130);this.glow(1810,580,38,'#efb866');}
   if(stage>=2){this.w2Prop('cellar',4,2360,431,120);this.item('w2Recipe',2360,320,62);}

@@ -64,7 +64,7 @@
  C.worldFlags.push(...quests.map(q=>q.flag),'w2_started','w2_completed');
  const items=[['w2Flour','고운 밀가루','material'],['w2Butter','버터 결정','material'],['w2Yeast','다시피움 효모','story'],['w2Recipe','달빛 마들렌 레시피','story'],['w2Entry','두 이름의 참가증','story'],['w2Ember','예열 불씨','story'],['w2Brioche','처음 구운 브리오슈','story'],['w2Madeleine','달빛 마들렌','supply'],['w2Applications','두 장의 신청서','story']];
  const itemDetails={
-  w2Flour:['보송한 밀가루에 아직 부풀지 못한 꿈이 담겨 있어요.','몽글 오븐 마을의 제과 재료'],
+  w2Flour:['보송한 밀가루에 아직 부풀지 못한 꿈이 담겨 있어요.','골목 불씨를 되살린 뒤 광장 바구니에서 4개로 쿠키 1개 굽기'],
   w2Butter:['풍차길에서 되찾은 고소한 황금빛 결정이에요.','큰 화덕 예열에 필요한 재료'],
   w2Yeast:['따뜻한 공명에 다시 깨어난 효모예요. 작은 기포가 새 출발을 알려요.','큰 화덕 예열에 필요한 이야기 물건'],
   w2Recipe:['서로 다른 세 기억을 모아 되찾은 마들렌 레시피예요.','봉순과 마들렌의 지난 이야기'],

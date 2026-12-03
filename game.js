@@ -1012,18 +1012,30 @@
     }
     function updateGrowthPet(dt) {
         const activePet=DREAM_PETS.active(state);if(!activePet)return;
-        const followGap=()=>{const gap=player.x-pet.x;return Math.abs(gap)>108?gap-Math.sign(gap)*90:0;};
-        let dx=followGap();
+        const map=currentMap();
+        const support=map.platforms.find(v=>Math.abs(v.y-player.y)<6&&player.x>=v.x&&player.x<=v.x+v.w);
+        const landed=player.grounded&&!player.climbing&&!player.lift&&(support||Math.abs(player.y-GROUND)<6);
+        // Wait below ladders/lifts; never recall to an airborne player and fall in a loop.
+        if(player.climbing||player.lift)pet.rejoinPending=true;
         pet.recall=Math.max(0,(pet.recall||0)-dt);
         pet.happy=Math.max(0,(pet.happy||0)-dt);
-        if(Math.abs(dx)>520||Math.abs(player.y-pet.y)>185){
-            // A short dream-light return replaces floating across ladders or through platforms.
-            pet.x=clamp(player.x-player.facing*65,65,currentMap().width-65);pet.y=player.y;pet.vx=0;pet.vy=0;pet.recall=.28;
-            dx=followGap();
+        const desired=player.x-player.facing*90;
+        const landingX=support?clamp(desired,support.x+Math.min(22,support.w/2),support.x+support.w-Math.min(22,support.w/2)):clamp(desired,65,map.width-65);
+        if(landed&&(pet.rejoinPending||Math.abs(player.x-pet.x)>610||Math.abs(player.y-pet.y)>185)){
+            pet.x=landingX;pet.y=player.y;pet.vx=0;pet.vy=0;pet.grounded=true;
+            pet.groundY=player.y;pet.recall=.28;pet.rejoinPending=false;
         }
+        const gap=player.x-pet.x;
+        let dx=Math.abs(gap)>108?gap-Math.sign(gap)*90:0;
+        if(pet.rejoinPending||player.climbing||player.lift)dx=0;
         pet.vx=approach(pet.vx||0,Math.abs(dx)>18?clamp(dx*3.8,-385,385):0,dt*1450);
+        // Keep a waiting companion inside the same ledge, including its stopping distance.
+        if(landed&&support&&Math.abs(pet.y-player.y)<6){
+            const next=pet.x+pet.vx*dt;
+            if(next<support.x+12||next>support.x+support.w-12)pet.vx=0;
+        }
         if(Math.abs(pet.vx)>25)pet.facing=Math.sign(pet.vx);
-        if(pet.grounded&&player.y<pet.y-55&&Math.abs(dx)>28)pet.vy=-660;
+        if(!pet.rejoinPending&&!player.climbing&&pet.grounded&&player.y<pet.y-55&&Math.abs(dx)>28)pet.vy=-660;
         const previousX=pet.x,wasGrounded=pet.grounded;
         stepBody(pet,dt);
         DREAM_PET_MOTION.tick(pet,activePet,dt,Math.abs(pet.x-previousX),wasGrounded);
@@ -1733,7 +1745,7 @@
         }
     });
     // Read-only inspection is useful for verifying a playthrough without changing game state.
-    window.DreamGame = Object.freeze({ inspect: () => state ? JSON.parse(JSON.stringify({ mode, orientationBlocked, modalKind, state, player, enemies, cooldowns, controls: controls?.inspect(), interaction, camera, cameraY, autoWalk, solo: true, companions: [], hitstop, impacts, audioEvents: audio.events || [], audioMix:audio.inspect(), musicTheme: audio.scoreTheme, musicChanges: audio.musicChanges || [], journey: journey?.target(), nextAction: journey?.instruction(), loot: rpg.view().loot, voice: remaster.voiceStatus(), opening: opening?.inspect(), lobby:lobby?.inspect(), dialogue: mode === 'dialogue' ? conversation.inspect() : null, quest: activeQuest() })) : { mode }, version: '4.54.0' });
+    window.DreamGame = Object.freeze({ inspect: () => state ? JSON.parse(JSON.stringify({ mode, orientationBlocked, modalKind, state, player, pet, enemies, cooldowns, controls: controls?.inspect(), interaction, camera, cameraY, autoWalk, solo: true, companions: [], hitstop, impacts, audioEvents: audio.events || [], audioMix:audio.inspect(), musicTheme: audio.scoreTheme, musicChanges: audio.musicChanges || [], journey: journey?.target(), nextAction: journey?.instruction(), loot: rpg.view().loot, voice: remaster.voiceStatus(), opening: opening?.inspect(), lobby:lobby?.inspect(), dialogue: mode === 'dialogue' ? conversation.inspect() : null, quest: activeQuest() })) : { mode }, version: '4.55.0' });
     opening = window.createDreamOpening({
         hasSavedGame: () => !!loadSave(), mount: $('stage'), source: 'assets/intro/first-night.mp4?v=4.27.1', poster: 'assets/intro/first-night-poster.png', settings, setSound,
         onOpen() { remaster?.stopVoice(); setMode('opening'); show('title', false); },
@@ -1833,6 +1845,6 @@
         if(blocked){audio.silence();remaster?.stopVoice();}
         opening?.setOrientationBlocked(blocked);
     });
-    world2 = window.createDreamWorld2?.({get state(){return state;},get player(){return player;},get mode(){return mode;},get enemies(){return enemies;},maxHP,openModal,closeModal,dialogue:startDialogue,add:rpg.add,own:rpg.own,save,toast,refresh:updateHUD});
+    world2 = window.createDreamWorld2?.({get state(){return state;},get player(){return player;},get mode(){return mode;},get enemies(){return enemies;},maxHP,openModal,closeModal,dialogue:startDialogue,add:rpg.add,take:rpg.take,own:rpg.own,save,toast,refresh:updateHUD});
     boot();
 })();

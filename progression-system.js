@@ -85,7 +85,7 @@
         return true;
     }
     function safe(s, p) {
-        return s.map === 2 || !!C.maps[s.map]?.devices?.some(d => d.kind === 'camp' && p?.grounded && Math.abs(d.x - p.x) < 85 && Math.abs(d.y - p.y) < 65);
+        return s.map === 2 || (s.map === 11 && !!window.DREAM_WORLD2_CONTENT) || !!C.maps[s.map]?.devices?.some(d => d.kind === 'camp' && p?.grounded && Math.abs(d.x - p.x) < 85 && Math.abs(d.y - p.y) < 65);
     }
     function equip(s, branch, kind, p) {
         if (!safe(s, p)) return false;
