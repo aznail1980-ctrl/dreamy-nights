@@ -54,6 +54,7 @@
   }
   // Stay near the story interaction point. Walk frames follow travel, never idle sliding.
   const actors={11:[['bongsun',1320,651]],12:[['croi',430,651]],13:[['shushu',2350,431]],14:[['baguette',2200,651]],17:[['yeasty',3350,140]]};
+  if(s.map===11){if(s.flags.w2_coldOvenAlley)actors[11].push(['croi',850,651]);if(s.flags.w2_sugarSnowSlope)actors[11].push(['shushu',2680,651]);}
   const finaleReady=s.map===19&&this.C.maps[19].enemies.filter(e=>e.variant==='underbakedGhost').every(e=>s.killed.includes(e.id));
   if(finaleReady){
    actors[19]=[['bongsun',1680,651]];
