@@ -46,7 +46,7 @@
     };
     const chance = (rng, p) => rng() < p;
     C.dropProfile = function (enemy) {
-        const level = Math.max(1, Math.min(99, Math.floor(enemy.level || 1))), boss = enemy.type === 'boss';
+        const level = Math.max(1, Math.min(99, Math.floor(enemy.level || 1))), boss = enemy.type === 'boss' || !!window.DREAM_BOSS?.is(enemy);
         return { level, boss, materialChance: Math.min(.94, .72 + level * .025), ingredientChance: Math.min(.85, .36 + level * .05), gearChance: boss ? 1 : Math.min(.35, .10 + level * .025), weights: boss ? { low: 0, common: 0, rare: 70, unique: 30 } : C.lootBands.find(b => level >= b.min && level <= b.max).weights };
     };
     C.rollDrops = function (enemy, map, rng = Math.random) {

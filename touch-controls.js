@@ -60,7 +60,8 @@ window.createDreamControls = function ({ keys, keyMap, playing, action, activate
         });
     }
     bind(stick, 'stick');
-    stick.addEventListener('pointermove', move);
+    // A browser interruption may reject capture; keep tracking the active finger outside the stick.
+    window.addEventListener('pointermove', move, true);
     document.querySelectorAll('[data-hold]').forEach(element => bind(element, 'hold', element.dataset.hold));
     document.querySelectorAll('[data-action]').forEach(element => bind(element, 'action', element.dataset.action));
     // A release may land outside a control after a notification or lost capture.
