@@ -10,7 +10,7 @@ window.DREAM_W2_PROP_VIEW=function(state,objects){
  const w=state.w2,result=[];
  const add=(o,kind,frame,width,label)=>result.push({id:o.id,x:o.x,y:o.y,kind,frame,width,label});
  for(const o of objects.filter(o=>o.map===state.map)){
-  if(o.id==='cellarRest')add(o,'cellar',5,105,'마들렌의 보온 도시락 · 마음 회복');
+  if(o.kind==='rest')add(o,'cellar',5,105,'마들렌의 보온 도시락 · 마음 회복');
   if(o.id==='basket')add(o,'cellar',5,100,state.flags.w2_madeleineStow?'도시락 바구니':'들썩이는 도시락 바구니 · 살펴보기');
   if(o.id==='workshop')add(o,'cellar',state.flags.w2_preheat?4:3,210,state.flags.w2_preheat?'예열 준비 완료':'봉순의 화덕 공방');
   if(o.id==='snow')add(o,'clues',w.snow?1:0,180,w.snow?'지워진 이름 · 봉순·마…':'설탕눈 · 모아 공격');

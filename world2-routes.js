@@ -106,3 +106,30 @@
  function instruction(s,p,t){if(t.map!==s.map)return null;if(s.map===16&&t.y>p.y+85)return '발판 옆으로 내려가 아래쪽 길을 따라가요 · '+t.label;if(s.map===16&&t.y<p.y-85&&t.x>=3150)return '낮은 빵 발판부터 점프해 밀대 쪽으로 올라가요 · '+t.label;if(s.map===16&&t.y<p.y-85&&t.x<2200)return '풍차 끝 발판에 올라 기다린 뒤, 오른쪽 위 길로 점프해요 · '+t.label;if(s.map===16&&t.x>=2200&&t.x<3150)return '프레첼의 위·아래 길은 다시 만나요. 가까운 빵 발판으로 점프해요 · '+t.label;if(s.map===10&&t.y<p.y-85)return '부푼 반죽 위에서 점프해 위쪽 길로 올라가요 · '+t.label;if(s.map===14&&t.y>p.y+85)return '열린 틈으로 아래층에 내려가요 · '+t.label;if(s.map===14&&Math.abs(t.x-p.x)<140&&Math.abs(t.y-p.y)<85&&cracked(s)<3)return '점프한 뒤 공격 버튼으로 금 간 층을 내려찍어요';return null;}
  window.DREAM_W2_ROUTES={mill,millPlatforms,carry,recipeClues,instruction,pads,ovens,seals,sync,breakSeal,target,bindObjects,risen,litCount,cracked,jumpBoost,emberDuration:22};
 })();
+
+// The village is a familiar resting hub, not a wall of destination portals.
+(()=>{
+ const C=DREAM_CONTENT,hub=C.maps[11];
+ // Keep chapter/save IDs stable. Two completed expeditions retain one-way returns.
+ C.exits[11]=C.exits[11].filter(e=>![13,15,18].includes(e.to));
+ const dock=C.exits[11].find(e=>e.to===10),alley=C.exits[11].find(e=>e.to===12);
+ dock.x=100;alley.x=600;
+ Object.assign(C.exits[12].find(e=>e.to===11),{arrivalX:730,arrivalY:651});
+ // Investigating the ovens now leads onward to the sign, cave and recipe room.
+ C.exits[12].push({x:2800,y:651,to:13,arrivalX:230,arrivalY:91,gate:'w2_coldOvenAlley',hint:'네 오븐에 불씨를 옮기면 설탕눈 길로 이어져요.'});
+ Object.assign(C.exits[13].find(e=>e.to===11),{to:12,arrivalX:2670,arrivalY:651});
+ for(const map of [15,18])Object.assign(C.exits[map].find(e=>e.to===11),{arrivalX:2450,arrivalY:651,hint:'탐험을 마치면 봉순당으로 돌아오는 지름길이 열려요.'});
+ Object.assign(C.exits[11].find(e=>e.to===16),{hint:'오븐 골목부터 이어지는 단서 탐험을 마치고 달빛 마들렌 레시피를 되찾아요.'});
+ Object.assign(C.exits[11].find(e=>e.to===19),{hint:'봉순에게 참가증을 전하고 오른쪽 공방에서 예열 불씨를 만들어요.'});
+ Object.assign(alley,{hint:'광장 중앙의 봉순에게 먼저 이야기를 들어요.'});
+ hub.sections=['선착장과 오븐 골목','봉순당 · 쉬어 가는 광장','화덕 공방과 풍차길'];
+ hub.description='왼쪽은 선착장과 오븐 골목, 중앙은 봉순당, 오른쪽은 공방과 풍차길이에요. 단서를 찾은 뒤 이곳에서 쉬고 다음 순찰을 준비해요.';
+ // Optional low terraces frame the plaza without requiring climbing to meet residents.
+ hub.platforms=[{x:950,y:431,w:750,w2:true},{x:1950,y:431,w:650,w2:true}];
+ hub.ladders=[{x:1020,top:431,bottom:651},{x:2520,top:431,bottom:651}];
+ const previous=DREAM_W2_ROUTES.instruction;
+ DREAM_W2_ROUTES.instruction=(s,p,t)=>{
+  if(s.map===11){const direction=Math.abs(t.x-p.x)<95?'가까이 있어요':t.x<p.x?'왼쪽으로':'오른쪽으로';return direction+' · '+t.label+(t.map===11&&t.kind==='exit'?'':' · 봉순당에서 쉬며 다음 순찰을 준비해요');}
+  return previous(s,p,t);
+ };
+})();
