@@ -27,8 +27,8 @@
   const nearest=system.nearest,interact=system.interact;
   system.nearest=function(){const n=nearest();if(n?.object.kind==='resident'&&!s().flags[n.object.gate])return null;return n?.object.kind==='keepsake'&&s().flags[found(n.object)]?null:n;};
   function rewardMenu(){
-   const owner=s(),available=pending(owner),n=available[0];
-   const message=n?'「'+n.name+'」을 찾아 주었구나. 필요한 걸 하나 골라.':'곁길에 남은 세 가지 생활 기록을 찾아보세요. 찾지 않아도 본 이야기는 끝까지 진행할 수 있어요.';
+   const owner=s(),available=pending(owner),n=available[0],allDone=notes.every(n=>owner.flags[claimed(n)]);
+   const message=n?'「'+n.name+'」을 찾아 주었구나. 필요한 걸 하나 골라.':allDone?'세 기록과 답례를 모두 챙겼어요. 봉순당에 따뜻한 이야기가 하나 더 늘었네요.':'곁길에 남은 세 가지 생활 기록을 찾아보세요. 찾지 않아도 본 이야기는 끝까지 진행할 수 있어요.';
    api.openModal('villageThanks','봉순당의 작은 답례',`<div class="village-thanks"><p>${message}</p><small>발견 ${notes.filter(n=>owner.flags[found(n)]).length} / 3 · 받을 답례 ${available.length}개</small>${n?'<div class="village-reward-options"></div>':''}</div>`,'몽글 오븐 마을 · 선택 탐험');
    // Use the existing item renderer rather than inventing a new item or icon.
    const root=document.querySelector('.village-thanks');
@@ -37,7 +37,7 @@
      const b=document.createElement('button');b.className='primary';const strong=document.createElement('strong'),small=document.createElement('small');strong.textContent=title;small.textContent=detail;b.append(strong,small);choices.append(b);
      b.onclick=()=>{if(s()!==owner||owner.flags[claimed(n)]||!owner.flags[found(n)])return;owner.flags[claimed(n)]=true;if(id==='cookie')api.add('cookie',2);else owner.light+=20;api.save();api.refresh();api.closeModal();api.toast(title+'를 받았어요. 다음 순찰도 든든하게!',3);};
     }
-   }else{const p=document.createElement('p');p.textContent='광장 위쪽 창가, 숙성실 위층, 풍차길 위쪽 곁길을 둘러보세요.';root.append(p);}
+   }else{const p=document.createElement('p');p.textContent=allDone?'선택 탐험 완료 · 이제 열린 길을 자유롭게 즐기세요.':'광장 위쪽 창가, 숙성실 위층, 풍차길 위쪽 곁길을 둘러보세요.';root.append(p);}
   }
   system.interact=function(o,resonance=false){
    if(o?.kind==='keepsake'){
