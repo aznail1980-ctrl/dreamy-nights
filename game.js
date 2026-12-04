@@ -519,6 +519,13 @@
         save();
         beforeModal = 'fail';
         openModal('fail', '꿈에서 깼어요!', '<p>다시 잠들까요?<br>찾아낸 기억과 정화한 마음은 그대로 남아 있어요.</p><div class="modal-actions"><button id="retry" class="primary">다시 꿈꾸기 <kbd>R</kbd></button><button id="failTitle" class="secondary">타이틀로</button></div>', '괜찮아요, 잠깐 쉬어가요');
+        const checkpoint = window.DREAM_W2_ROUTES?.retryPoint(state);
+        if (checkpoint) {
+            const location = document.createElement('p');
+            location.id = 'retryLocation';
+            location.textContent = '다시 시작할 곳 · ' + checkpoint.label;
+            $('retry').closest('.modal-actions').before(location);
+        }
         show('modalClose', false);
         $('retry').onclick = retry;
         $('failTitle').onclick = () => {
@@ -532,10 +539,11 @@
         show('modal', false);
         show('modalClose');
         state.hp = maxHP();
-        enterMap(state.map);
+        const checkpoint = window.DREAM_W2_ROUTES?.retryPoint(state);
+        enterMap(state.map, false, checkpoint?.x ?? null, checkpoint?.y ?? GROUND);
         setMode('play');
         save();
-        say('다시 왔구나! 이번에도 같이 가자.');
+        say(checkpoint ? checkpoint.label + '에서 다시 시작해요. 찾은 단서는 그대로예요.' : '다시 왔구나! 이번에도 같이 가자.');
     }
     function heal() {
         if (mode === 'play')
@@ -1747,7 +1755,7 @@
         }
     });
     // Read-only inspection is useful for verifying a playthrough without changing game state.
-    window.DreamGame = Object.freeze({ inspect: () => state ? JSON.parse(JSON.stringify({ mode, orientationBlocked, modalKind, state, player, pet, enemies, cooldowns, controls: controls?.inspect(), interaction, camera, cameraY, autoWalk, solo: true, companions: [], hitstop, impacts, audioEvents: audio.events || [], audioMix:audio.inspect(), musicTheme: audio.scoreTheme, musicChanges: audio.musicChanges || [], journey: journey?.target(), nextAction: journey?.instruction(), loot: rpg.view().loot, voice: remaster.voiceStatus(), opening: opening?.inspect(), lobby:lobby?.inspect(), dialogue: mode === 'dialogue' ? conversation.inspect() : null, quest: activeQuest() })) : { mode }, version: '4.57.0' });
+    window.DreamGame = Object.freeze({ inspect: () => state ? JSON.parse(JSON.stringify({ mode, orientationBlocked, modalKind, state, player, pet, enemies, cooldowns, controls: controls?.inspect(), interaction, camera, cameraY, autoWalk, solo: true, companions: [], hitstop, impacts, audioEvents: audio.events || [], audioMix:audio.inspect(), musicTheme: audio.scoreTheme, musicChanges: audio.musicChanges || [], journey: journey?.target(), nextAction: journey?.instruction(), loot: rpg.view().loot, voice: remaster.voiceStatus(), opening: opening?.inspect(), lobby:lobby?.inspect(), dialogue: mode === 'dialogue' ? conversation.inspect() : null, quest: activeQuest() })) : { mode }, version: '4.58.0' });
     opening = window.createDreamOpening({
         hasSavedGame: () => !!loadSave(), mount: $('stage'), source: 'assets/intro/first-night.mp4?v=4.27.1', poster: 'assets/intro/first-night-poster.png', settings, setSound,
         onOpen() { remaster?.stopVoice(); setMode('opening'); show('title', false); },

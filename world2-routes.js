@@ -104,7 +104,18 @@
  }
  function jumpBoost(s,p){return s.map===10&&pads.some((q,i)=>risen(s,i)&&Math.abs(p.y-(q.y-125))<8&&Math.abs(p.x-q.x)<q.w/2+8);}
  function instruction(s,p,t){if(t.map!==s.map)return null;if(s.map===16&&t.y>p.y+85)return '발판 옆으로 내려가 아래쪽 길을 따라가요 · '+t.label;if(s.map===16&&t.y<p.y-85&&t.x>=3150)return '낮은 빵 발판부터 점프해 밀대 쪽으로 올라가요 · '+t.label;if(s.map===16&&t.y<p.y-85&&t.x<2200)return '풍차 끝 발판에 올라 기다린 뒤, 오른쪽 위 길로 점프해요 · '+t.label;if(s.map===16&&t.x>=2200&&t.x<3150)return '프레첼의 위·아래 길은 다시 만나요. 가까운 빵 발판으로 점프해요 · '+t.label;if(s.map===10&&t.y<p.y-85)return '부푼 반죽 위에서 점프해 위쪽 길로 올라가요 · '+t.label;if(s.map===14&&t.y>p.y+85)return '열린 틈으로 아래층에 내려가요 · '+t.label;if(s.map===14&&Math.abs(t.x-p.x)<140&&Math.abs(t.y-p.y)<85&&cracked(s)<3)return '점프한 뒤 공격 버튼으로 금 간 층을 내려찍어요';return null;}
- window.DREAM_W2_ROUTES={mill,millPlatforms,carry,recipeClues,instruction,pads,ovens,seals,sync,breakSeal,target,bindObjects,risen,litCount,cracked,jumpBoost,emberDuration:22};
+ // Retry only at entrances or milestones already earned; no new save fields.
+ function retryPoint(s){
+  if(s.map===13)return{x:230,y:91,label:'설탕눈 언덕 입구'};
+  if(s.map===14)return{x:650,y:-249,label:'초코 동굴 입구'};
+  if(s.map===16&&(s.w2?.butter?.includes(2)||s.flags.w2_pretzelMill))return{x:1850,y:211,label:'풍차 위쪽 쉼터'};
+  if(s.map===17){
+   if(s.w2?.jars?.[2]===2||s.flags.w2_yeastCellar)return{x:2700,y:211,label:'저장고 위쪽 길'};
+   if(s.w2?.jars?.[1]===2)return{x:1700,y:431,label:'저장고 가운데 길'};
+  }
+  return null;
+ }
+ window.DREAM_W2_ROUTES={retryPoint,mill,millPlatforms,carry,recipeClues,instruction,pads,ovens,seals,sync,breakSeal,target,bindObjects,risen,litCount,cracked,jumpBoost,emberDuration:22};
 })();
 
 // The village is a familiar resting hub, not a wall of destination portals.
