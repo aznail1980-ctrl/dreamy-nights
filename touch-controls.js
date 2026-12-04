@@ -42,7 +42,7 @@ window.createDreamControls = function ({ keys, keyMap, playing, action, activate
             event.preventDefault();
             activate();
             const alreadyHeld = kind === 'action' && held(name);
-            pointers.set(event.pointerId, { element, hold: kind === 'hold' ? name : null, action: kind === 'action' ? name : null });
+            pointers.set(event.pointerId, { element, pointerType: event.pointerType, hold: kind === 'hold' ? name : null, action: kind === 'action' ? name : null });
             // Capture can be rejected while the browser interrupts a touch.
             // Window-level release listeners below still clean up that pointer.
             try { element.setPointerCapture(event.pointerId); } catch {}
@@ -59,6 +59,26 @@ window.createDreamControls = function ({ keys, keyMap, playing, action, activate
             if (event.key === 'Enter' && !event.repeat) { event.preventDefault(); action(name); }
         });
     }
+    // A new primary finger starts a new touch session. A missing pointerup must
+    // not leave the old stick owner blocking this new session forever.
+    window.addEventListener('pointerdown', event => {
+        if (event.pointerType !== 'touch' || !event.isPrimary) return;
+        for (const [id, value] of [...pointers])
+            if (value.pointerType === 'touch') release(id, true);
+    }, true);
+    // Touch identifiers and pointer IDs are different namespaces: reconcile by
+    // original target, preserving another finger still holding attack/jump.
+    function reconcileTouches(event) {
+        if (!event.touches) return;
+        const active = Array.from(event.touches);
+        for (const [id, value] of [...pointers]) {
+            if (value.pointerType !== 'touch') continue;
+            if (!active.some(t => value.element === t.target || value.element.contains(t.target)))
+                release(id, event.type !== 'touchend');
+        }
+    }
+    for (const type of ['touchend', 'touchcancel', 'touchmove'])
+        window.addEventListener(type, reconcileTouches, { capture: true, passive: true });
     bind(stick, 'stick');
     // A browser interruption may reject capture; keep tracking the active finger outside the stick.
     window.addEventListener('pointermove', move, true);
