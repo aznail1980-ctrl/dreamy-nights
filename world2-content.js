@@ -18,6 +18,7 @@
  [[350,421,500],[2650,421,500]]];
  const widths=[3800,3600,3800,3700,3800,3000,4400,3900,3700,3600];
  const coords=[[12,70],[42,58],[25,43],[64,40],[78,72],[51,30],[64,15],[47,82],[84,35],[42,46]];
+ const repeatAfter=['proofingYard',null,'coldOvenAlley','sugarSnowSlope','chocoCave',null,'pretzelMill','yeastCellar','emptyFinal',null];
  const roster=[['flourPuff','flourPuff','flourPuff','doughSloth'],[],['ovenDoor','sootJelly','smokeHog','coldSteam'],['smokeHog','doughSloth'],['spatulaHop','chocoRipple'],[],['cinnaTwist','whiskSpin','whipAvalanche'],['proofBubble','jarHop'],['measureCup','emptyPlate'],['underbakedGhost']];
  const defs=[
  ['flourPuff','밀가루뭉치','rush',1,220,1.15,96],['smokeHog','탄내고슴이','fan',2,0,1.3,96],['cinnaTwist','계피회오리','rush',3,250,1.25,105],['doughSloth','반죽늘보','hop',2,155,1.35,96],['whiskSpin','거품기돌이','rush',3,280,1.2,105],['coldSteam','식은김','fan',2,0,1.5,98],['ovenDoor','덜컹문짝','hop',2,180,1.25,110],['sootJelly','그을음해파리','seed',2,0,1.3,108],['spatulaHop','주걱뜀이','hop',3,190,1.25,106],['chocoRipple','굳은물결','wake',3,230,1.35,99],['proofBubble','부글거품','fan',4,0,1.5,102],['jarHop','들썩항아리','hop',4,145,1.3,110],['measureCup','눈금컵','fan',4,0,1.3,106],['emptyPlate','빈접시','double',4,0,1.4,100],['whipAvalanche','휘핑 산사태','seed',5,0,1.6,240],['underbakedGhost','설익은 빵귀신','fan',6,0,1.6,280]];
@@ -30,7 +31,7 @@
   const ladders=platforms.map(p=>({x:p.x+95,top:p.y,bottom:651}));
   const enemies=roster[i].flatMap((variant,k)=>{
    const d=C.regionCreatures[variant],n=['whipAvalanche','underbakedGhost'].includes(variant)?1:variant==='flourPuff'?1:2;
-   return Array.from({length:n},(_,j)=>({id:`w2-${key}-${variant}-${k}-${j}`,variant,type:d.type,x:Math.min(widths[i]-500,850+k*620+j*290),y:651,level:d.level+3,hpScale:1,wild:false}));
+   return Array.from({length:n},(_,j)=>({id:`w2-${key}-${variant}-${k}-${j}`,variant,type:d.type,x:Math.min(widths[i]-500,850+k*620+j*290),y:651,level:d.level+3,hpScale:1,wild:false,repeatAfter:['whipAvalanche','underbakedGhost'].includes(variant)?null:repeatAfter[i]&&'w2_'+repeatAfter[i]}));
   });
   C.maps.push({id:'w2-'+key,name:names[i],world:2,theme:'w2',backdrop:'w2Backdrop_'+key,width:widths[i],platforms,ladders,enemies,devices:[],decorations:[],buildings:[],sections:['발견하는 길','단서와 갈림길','돌아오는 지름길'],description:['반죽 언덕을 정화하면 폭신한 길이 열려요.','봉순의 화덕을 중심으로 탐험을 준비해요.','네 오븐에 불씨를 옮기고 두 사람의 흔적을 찾아요.','비탈을 내려가 지워진 이름을 찾아요.','겹겹의 초코 층을 내려찍으며 증인을 찾아요.','세 단서를 저울에 올리고 레시피의 주인을 알아봐요.','풍차 날개를 타고 올라 밀대로 저장고 입구를 열어요.','세 항아리를 데우고 잠든 효모를 깨워요.','포미와 두 작업대를 공명해 대기실을 열어요.','반죽·부풀기·굽기, 마지막 걱정을 함께 정화해요.'][i],region:'몽글 오븐 마을'});
   C.maps[index].musicTheme=['garden','town','alley','trail','tide','archive','observatory','waterway','archive','boss'][i];

@@ -223,8 +223,13 @@
     function makePlayer(x) {
         return { x, y: GROUND, vx: 0, vy: 0, facing: 1, grounded: true, coyote: .12, jumpBuffer: 0, invincible: 1, attackT: 0, attackLength: .38, dodgeT: 0, combo: 0, comboT: 0, walkTime: 0, walkBlend: 0, lean: 0, landSquash: 0, groundY: GROUND, pendingStrike: null, stepDistance: 0, attackBuffer: 0, hitT: 0, recoilV: 0, climbDetachT: 0, moveAxis: 0, motionSpeed: 0, chargeHeld: false, chargeT: 0, chargeLevel: 0, chargeReady: false, airJumpUsed: false, airJumpT: 0, plungeUsed: false, plunge: null, plungeLandT: 0 };
     }
+    // Repeat encounters keep their first-clear records for story gates.
+    function canRespawnEnemy(e) {
+        if(e.type==='boss'||['whipAvalanche','underbakedGhost'].includes(e.variant)||window.DREAM_BOSS?.is(e))return false;
+        return !!(e.wild || (e.repeatAfter && (state.flags[e.repeatAfter] || state.flags.w2_completed)));
+    }
     function makeEnemies() {
-        return currentMap().enemies.map(e => ({ ...e, home: e.x, y: e.y ?? GROUND, floorY: e.y ?? GROUND, hp: Math.round(C.creatures[e.type].hp * (e.hpScale || 1)), max: Math.round(C.creatures[e.type].hp * (e.hpScale || 1)), dead: !e.wild && state.killed.includes(e.id), fade: 0, hurt: 0, stun: 0, timer: e.type === 'boss' ? 2.2 : 1 + Math.random(), windup: 0, phase: 'rest', phaseT: 2.4, pattern: 0, face: -1, zone: null, elapsed: Math.random() * 4 })).map(e=>window.DREAM_BOSS?.is(e)&&!e.dead?DREAM_BOSS.initialize(e):e);
+        return currentMap().enemies.map(e => ({ ...e, home: e.x, y: e.y ?? GROUND, floorY: e.y ?? GROUND, hp: Math.round(C.creatures[e.type].hp * (e.hpScale || 1)), max: Math.round(C.creatures[e.type].hp * (e.hpScale || 1)), dead: !canRespawnEnemy(e) && state.killed.includes(e.id), fade: 0, hurt: 0, stun: 0, timer: e.type === 'boss' ? 2.2 : 1 + Math.random(), windup: 0, phase: 'rest', phaseT: 2.4, pattern: 0, face: -1, zone: null, elapsed: Math.random() * 4 })).map(e=>window.DREAM_BOSS?.is(e)&&!e.dead?DREAM_BOSS.initialize(e):e);
     }
     function enterMap(index, fromRight = false, x = null, y = GROUND) {
         remaster?.stopVoice();
@@ -1218,9 +1223,9 @@
         e.hurt = Math.max(0, e.hurt - dt);
         e.stun = Math.max(0, e.stun - dt);
         if (e.dead) {
-            if (e.wild) {
+            if (canRespawnEnemy(e)) {
                 e.respawn = (e.respawn ?? 28) - dt;
-                if (e.respawn <= 0 && Math.abs(e.x - player.x) > 700) {
+                if (e.respawn <= 0 && Math.abs(e.x - player.x) > 700 && Math.abs(e.home - player.x) > 700) {
                     e.dead = false;
                     delete e.purification;
                     e.fade=0;
@@ -1783,7 +1788,7 @@
         }
     });
     // Read-only inspection is useful for verifying a playthrough without changing game state.
-    window.DreamGame = Object.freeze({ inspect: () => state ? JSON.parse(JSON.stringify({ mode, assetLoading:{ready:gameAssetsReady,...assetStatus}, orientationBlocked, modalKind, state, player, pet, enemies, cooldowns, controls: controls?.inspect(), interaction, camera, cameraY, autoWalk, solo: true, companions: [], hitstop, impacts, audioEvents: audio.events || [], audioMix:audio.inspect(), musicTheme: audio.scoreTheme, musicChanges: audio.musicChanges || [], journey: journey?.target(), nextAction: journey?.instruction(), loot: rpg.view().loot, voice: remaster.voiceStatus(), opening: opening?.inspect(), lobby:lobby?.inspect(), dialogue: mode === 'dialogue' ? conversation.inspect() : null, quest: activeQuest() })) : { mode }, version: '4.61.0' });
+    window.DreamGame = Object.freeze({ inspect: () => state ? JSON.parse(JSON.stringify({ mode, assetLoading:{ready:gameAssetsReady,...assetStatus}, orientationBlocked, modalKind, state, player, pet, enemies, cooldowns, controls: controls?.inspect(), interaction, camera, cameraY, autoWalk, solo: true, companions: [], hitstop, impacts, audioEvents: audio.events || [], audioMix:audio.inspect(), musicTheme: audio.scoreTheme, musicChanges: audio.musicChanges || [], journey: journey?.target(), nextAction: journey?.instruction(), loot: rpg.view().loot, voice: remaster.voiceStatus(), opening: opening?.inspect(), lobby:lobby?.inspect(), dialogue: mode === 'dialogue' ? conversation.inspect() : null, quest: activeQuest() })) : { mode }, version: '4.61.1' });
     opening = window.createDreamOpening({
         hasSavedGame: () => !!loadSave(), mount: $('stage'), source: 'assets/intro/first-night.mp4?v=4.27.1', poster: 'assets/delivery-v461/first-night-poster-6ec904f6.webp', settings, setSound,
         onOpen() { remaster?.stopVoice(); setMode('opening'); show('title', false); },
