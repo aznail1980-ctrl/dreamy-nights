@@ -1,10 +1,9 @@
 /* Painted harbor key art, layered camera movement and an actual loading meter. */
 #stage #loading.cinematic-loader{display:block;isolation:isolate;overflow:hidden;padding:0;background:#061b31 url('assets/entry-dream-sea.png') center/cover;color:#fff3d5}
-.load-visual,.load-vignette{position:absolute;inset:0;pointer-events:none}.load-visual{overflow:hidden;z-index:0}
-.load-keyart{width:100%;height:100%;object-fit:cover;object-position:66% 50%;transform-origin:74% 35%;animation:harborCamera 20s ease-in-out infinite alternate}
+.load-visual,.load-vignette{position:absolute;inset:0;pointer-events:none}.load-visual{overflow:hidden;z-index:0;transform-origin:74% 35%;animation:harborCamera 20s ease-in-out infinite alternate}
+.load-keyart{width:100%;height:100%;object-fit:cover;object-position:66% 50%}
 .load-vignette{z-index:1;background:linear-gradient(90deg,#03152bd9,transparent 57%),linear-gradient(0deg,#041528f5,transparent 35%),linear-gradient(180deg,#02152b85,transparent 18%)}
 #loadingEffects{position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:screen}
-.load-lantern-glow{position:absolute;left:71%;top:9%;width:14%;height:23%;background:radial-gradient(ellipse,#fff4bd75,#ffc35d19 36%,transparent 68%);mix-blend-mode:screen;animation:harborBeacon 4.5s ease-in-out infinite}
 .load-mist{position:absolute;inset:5% -20% -20%;opacity:.3;background:radial-gradient(ellipse at 72% 70%,#a6dfe931,transparent 36%),radial-gradient(ellipse at 30% 40%,#bae8e517,transparent 32%);animation:harborMist 16s ease-in-out infinite alternate;mix-blend-mode:screen}
 .load-topline{position:absolute;z-index:3;left:5%;right:4%;top:4%;display:flex;align-items:center;justify-content:space-between;font-size:12px;letter-spacing:.22em;color:#dbdac2}
 #loadingMotion{min-height:44px;padding:8px 18px;background:#082136b8;border:1px solid #d8bd8166;border-radius:3px;color:#f7e8c5;font:14px DreamJua,sans-serif;letter-spacing:.02em;box-shadow:inset 0 1px #fff1c112}
@@ -27,7 +26,6 @@
 #loadingRetry{margin-top:12px;min-height:44px;padding:8px 24px;background:linear-gradient(#ffe9b5,#d7af62);border:1px solid #ffe8b7;border-radius:3px;color:#193647;font:18px DreamJua,sans-serif;box-shadow:0 4px #77552a}
 #loading.load-error .load-destination{display:none}#loading.load-error .load-console{background:#061c30e8;padding:18px;border:1px solid #ceae6f;bottom:4%}#loading.load-art-missing .load-keyart{display:none}
 @keyframes harborCamera{from{transform:scale(1.035) translate(0,0)}to{transform:scale(1.12) translate(-1.3%,.5%)}}
-@keyframes harborBeacon{50%{transform:scale(1.3);opacity:.55}}
 @keyframes harborMist{to{transform:translate(-7%,-2%)}}
 #loading.load-still *{animation-play-state:paused!important}#loading.load-still #loadBar{transition:none}
 @media(prefers-reduced-motion:reduce){#loading *{animation:none!important;transition:none!important}}
