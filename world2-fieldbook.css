@@ -1,0 +1,22 @@
+/* Existing warm brown/gold world palette; shapes and labels supplement colour. */
+#modal[data-kind="villageThanks"] .patrol-picture-board{padding:18px;border:1px solid #bd965b;background:#201c17;border-radius:12px;margin-bottom:20px}
+#modal[data-kind="villageThanks"] .patrol-picture-board h3{margin:0;color:#ffe1a0}
+#modal[data-kind="villageThanks"] .patrol-picture-board p{font-size:15px;line-height:1.5;margin:8px 0 14px}
+.patrol-picture-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.patrol-picture-card{position:relative;min-width:0;border:2px solid #9d7950;border-radius:9px;overflow:hidden;background:#33271e}
+.patrol-picture-card img{display:block;width:100%;height:112px;object-fit:cover}
+.patrol-picture-card>div{padding:10px;background:linear-gradient(#453326,#291f18)}
+.patrol-picture-card strong{display:block;font-size:16px;line-height:1.35;color:#fff0cc;min-height:2.7em}
+.patrol-picture-card span{display:block;margin-top:8px;font-size:14px;color:#f7d894}
+.patrol-picture-card.is-done{border-color:#a8d7bd}.patrol-picture-card.is-done span{color:#bdedd0}
+.village-afterglow{margin-top:22px;padding-top:16px;border-top:1px solid #ac8a57}
+#modal[data-kind="villageThanks"] .afterglow-story{display:block;width:100%;min-height:48px;margin:10px 0;padding:12px;color:#fff0cc;border:1px solid #cba466;background:linear-gradient(#755333,#3d2b20);font-weight:700}
+@media(pointer:coarse){#modal[data-kind="villageThanks"] .patrol-picture-board{padding:16px}#modal[data-kind="villageThanks"] .patrol-picture-board p{font-size:22px}.patrol-picture-card img{height:140px}.patrol-picture-card strong{font-size:24px}.patrol-picture-card span{font-size:22px}#modal[data-kind="villageThanks"] .afterglow-story{min-height:70px;font-size:24px}}
+@media(max-width:600px) and (pointer:fine){.patrol-picture-cards{gap:6px}.patrol-picture-card img{height:80px}.patrol-picture-card strong{font-size:13px}.patrol-picture-card span{font-size:12px}}
+@media(pointer:coarse){
+ #modal[data-kind="villageThanks"] .patrol-picture-board :is(h3){font-size:calc(var(--touch-size)*.42)}
+ #modal[data-kind="villageThanks"] .patrol-picture-board p{font-size:calc(var(--touch-size)*.32)}
+ .patrol-picture-card strong{font-size:calc(var(--touch-size)*.34)}
+ .patrol-picture-card span{font-size:calc(var(--touch-size)*.30)}
+ #modal[data-kind="villageThanks"] .afterglow-story{min-height:var(--touch-size);font-size:calc(var(--touch-size)*.36)}
+}

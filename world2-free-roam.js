@@ -9,7 +9,7 @@
  const record=(s,e)=>{if(!s.flags.w2_completed||!e.repeatAfter||!maps(s).includes(s.map)||data(s).visited.includes(s.map))return false;data(s).visited.push(s.map);return true;};
  const claim=(s,round)=>{if(!ready(s)||data(s).round!==round||s.rpg.fragments>100000000-reward)return false;s.rpg.fragments+=reward;data(s).round++;data(s).visited=[];return true;};
  const exchange=s=>{if(!s.flags.w2_completed||!(s.rpg.inventory.w2Flour>=8)||s.rpg.fragments>99999996)return false;s.rpg.inventory.w2Flour-=8;s.rpg.fragments+=4;return true;};
- const label=s=>ready(s)?'광장 답례 바구니에서 강화 잔해물 8개 받기':maps(s).filter(m=>!data(s).visited.includes(m)).map(m=>C.maps[m].name).join(' · ')+'에서 한 무리씩 정화';
+ const label=s=>ready(s)?'광장 답례 바구니에서 강화 잔해물 8개 받기':'다음: '+C.maps[maps(s).find(m=>!data(s).visited.includes(m))].name+' · 한 무리 정화';
  window.DREAM_W2_PATROL={normalize,maps,ready,record,claim,exchange,label,reward};
  const init=DREAM_WORLD2.initialize;
  DREAM_WORLD2.initialize=function(s,raw){init(s,raw);s.w2.patrol=normalize(raw?.w2?.patrol);s.w2.patrol.visited=s.w2.patrol.visited.filter(m=>maps(s).includes(m));return s;};

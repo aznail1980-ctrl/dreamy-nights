@@ -1,0 +1,7 @@
+const fs=require('fs'),vm=require('vm'),path=require('path'),assert=require('assert/strict'),root=path.resolve(__dirname,'..'),c={};c.window=c;c.DreamRenderer=function(){};c.DreamRenderer.prototype.drawDecorations=()=>{};vm.createContext(c);
+const names=JSON.parse(fs.readFileSync(path.join(__dirname,'chapter-one-regression.cjs'),'utf8').match(/for\(const n of (\[[^\n]+?\])/)[1].replaceAll("'",'"'));
+for(const n of [...names,'world2-content','world2-system','world2-free-roam','world2-afterglow'])vm.runInContext(fs.readFileSync(path.join(root,n+'.js'),'utf8'),c);
+const A=c.DREAM_W2_AFTERGLOW,W=c.DREAM_WORLD2,s={flags:{},rpg:{fragments:0,inventory:{}}};W.initialize(s);assert.equal(A.next(s),-1);assert(!A.complete(s,0));s.flags.w2_completed=true;assert.equal(A.next(s),-1);
+for(let i=0;i<3;i++){s.w2.patrol.round=i+1;assert.equal(A.next(s),i);assert(!A.complete(s,i+1));assert(A.complete(s,i));assert(!A.complete(s,i));}
+assert.equal(A.next(s),-1);assert.equal(s.rpg.fragments,0);const raw=JSON.parse(JSON.stringify(s));W.initialize(s,raw);assert.deepEqual(Array.from(A.read(s)),[0,1,2]);
+W.initialize(s,{w2:{patrol:{round:1},afterglow:{read:[0,0,1,2,99,-1]}}});assert.deepEqual(Array.from(A.read(s)),[0]);assert(A.chapters.every(x=>c.DREAM_CONTENT.items[x.item]));console.log('PASS story unlocks, no early spoilers, no duplicate rewards, save restore, malformed save filtering and existing artwork references');
