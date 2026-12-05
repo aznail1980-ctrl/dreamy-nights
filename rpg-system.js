@@ -243,6 +243,7 @@ window.createDreamRPG = function (api) {
     function rewardKill(enemy, revealDelay = 0) {
         revealDelay=Math.max(0,Math.min(3,Number(revealDelay)||0));
         petProgress('enemy',enemy.id);
+        if(window.DREAM_W2_PATROL?.record(state(),enemy))api.toast('선택 순찰 · '+DREAM_W2_PATROL.label(state()),4);
         const rewards = C.rollDrops(enemy, state().map);
         for (const [id, n] of rewards) {
             add(id, n, false);
