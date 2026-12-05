@@ -1,0 +1,68 @@
+/* A fixed harbor composition: objects move, the camera does not. */
+#title .harbor-scene-bg{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.harbor-scene-bg>img,.harbor-scene-bg>canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:66% 50%;transform:none;animation:none}
+.harbor-scene-bg>[data-harbor-water]{opacity:0}.harbor-scene-bg>[data-harbor-water].ready{opacity:1}
+#stage #title.entry-scene .title-shade{z-index:1;background:linear-gradient(90deg,#031a2eeb 0%,#06223895 31%,transparent 64%),linear-gradient(0deg,#041b2be8,transparent 34%);transform:none;animation:none}
+#stage #title.entry-scene .title-shade::after,#title .lobby-stardust,#title .halo{display:none}
+#stage #title.entry-scene .title-copy{inset:20% auto 15% 6%;width:42%;text-align:left;align-items:flex-start;justify-content:space-between;gap:18px}
+#stage #title.entry-scene .lobby-heading{width:100%}
+#stage #title.entry-scene .chapter-pill{font-size:12px;letter-spacing:.14em;border:0;color:#e3c58e;padding:0}
+#stage #title.entry-scene h1{font-size:62px;line-height:1.14;letter-spacing:-.025em;margin:18px 0 16px;color:#fff5de;filter:none;text-shadow:0 3px 0 #665135,0 8px 28px #001425}
+#stage #title.entry-scene h1 br{display:block}#stage #title.entry-scene h1 span{font-size:1.1em;color:#f4d99c}
+#stage #title.entry-scene .title-en{font-size:10px;letter-spacing:.3em;margin:12px 0;color:#a5bdc1}
+#stage #title.entry-scene .title-description{display:block;font-size:15px;line-height:1.7;color:#c8d9da;margin-top:18px}
+#stage #title.entry-scene .start-actions{width:340px;max-width:100%;gap:10px;align-items:stretch;position:static;margin:0}
+#stage #title.entry-scene .start-actions .dream-game-button{display:flex;align-items:center;justify-content:flex-start;gap:16px;width:100%;min-height:68px;padding:12px 20px;border:1px solid #ebd7ab;border-radius:7px;background:linear-gradient(115deg,#f4ead3,#d6be8b);color:#17313a;box-shadow:inset 0 1px #fff8e5,0 8px 24px #00121f66;text-shadow:none;filter:none;clip-path:none;animation:none;transform:none;transition:background .16s,box-shadow .16s}
+#stage #title.entry-scene .start-actions .dream-game-button:hover{background:linear-gradient(115deg,#fff5de,#e8d1a1);box-shadow:0 0 0 2px #f2d69b40,0 8px 24px #00121f66}
+#stage #title.entry-scene .start-actions .dream-game-button:active{box-shadow:inset 0 2px 6px #725a3933;transform:translateY(1px)}
+#stage #title.entry-scene .start-actions .game-button-icon{display:grid;place-items:center;width:34px;height:34px;border:0;background:transparent;box-shadow:none;border-radius:0;flex:none}
+#stage #title.entry-scene .start-actions .game-button-icon svg{width:28px;height:28px}
+#stage #title.entry-scene .start-actions .game-button-copy{display:block;flex:1;width:auto;text-align:left}
+#stage #title.entry-scene .start-actions .game-button-copy b{font-size:23px;letter-spacing:.02em}
+#stage #title.entry-scene .start-actions .game-button-copy small{display:block;font-size:10px;letter-spacing:.05em;color:#516269;margin-bottom:5px}
+#stage #title.entry-scene .start-actions .game-button-arrow{display:block;font-size:22px;opacity:.7}
+#stage #title.entry-scene[data-has-save="true"] #startButton{width:100%;min-height:44px;padding:10px 20px;border:1px solid #abc7ca55;clip-path:none;border-radius:7px;background:#0e3042a6;color:#d3e2dd;box-shadow:none;text-shadow:none}
+#stage #title.entry-scene[data-has-save="true"] #startButton .game-button-copy{text-align:center}
+#stage #title.entry-scene[data-has-save="true"] #startButton .game-button-copy b{font-size:15px;letter-spacing:.02em}
+#stage #title.entry-scene[data-has-save="true"] #startButton :is(.game-button-icon,.game-button-arrow,.game-button-copy small){display:none}
+#stage #title.entry-scene .save-summary{font-size:11px;color:#9fb9bf;margin:0;max-width:360px;text-align:left;line-height:1.5}
+#stage #title.entry-scene .title-characters{inset:37% 3% 14% auto;width:44%;height:49%}
+#stage #title.entry-scene .lobby-keeper{width:51%;height:100%}
+#stage #title.entry-scene .title-popo{left:0;top:0}#stage #title.entry-scene .title-ari{right:0;top:0}
+#stage #title.entry-scene .lobby-keeper-name{font-size:16px;letter-spacing:.02em;min-width:100px;padding:6px 12px;border:1px solid #c6d7cc42;border-radius:5px;background:#0b293bd4;box-shadow:none;bottom:-4px}
+#stage #title.entry-scene .lobby-keeper-name small{font-size:10px;color:#adc7c9}
+#stage #title.entry-scene .character-note{left:0;right:0;bottom:-13%;font-size:12px;color:#d0e4e2;text-align:center}
+#stage #title.entry-scene .title-top{left:4%;right:4%;top:4%}
+#stage #title.entry-scene .title-rights{font-size:11px;opacity:.8}
+#stage #title.entry-scene .title-top :is(.round,.lobby-motion-toggle){border:1px solid #bdcfcb50;background:#0b293bc7;color:#e2e9d8;box-shadow:none;border-radius:6px;min-height:44px}
+#stage #title.entry-scene .title-bottom{left:6%;right:4%;bottom:3%;justify-content:flex-start;gap:12px}
+#stage #title.entry-scene .title-bottom .dream-game-button{min-height:44px;padding:8px 13px;border:1px solid #a8c2c342;border-radius:5px;background:#0a2738ad;color:#c6dcd9;box-shadow:none}
+#stage #title.entry-scene .title-bottom .game-button-copy b{font-size:12px;letter-spacing:0}
+#stage #title.entry-scene button:focus-visible{outline:3px solid #d3ecdb;outline-offset:4px}
+@media(pointer:coarse){
+ #stage #title.entry-scene .title-copy{inset:19% auto 17% 5%;width:44%;gap:calc(var(--u)*.13)}
+ #stage #title.entry-scene h1{font-size:calc(var(--u)*.72);margin:calc(var(--u)*.14) 0}
+ #stage #title.entry-scene .chapter-pill{font-size:calc(var(--u)*.18)}
+ #stage #title.entry-scene .title-en,#stage #title.entry-scene .title-description{display:none}
+ #stage #title.entry-scene .start-actions{width:calc(var(--u)*5);gap:calc(var(--u)*.1)}
+ #stage #title.entry-scene .start-actions .dream-game-button{min-height:var(--u);padding:calc(var(--u)*.12) calc(var(--u)*.24);gap:calc(var(--u)*.15)}
+ #stage #title.entry-scene .start-actions .game-button-copy b{font-size:calc(var(--u)*.34)}
+ #stage #title.entry-scene .start-actions .game-button-copy small{display:none}
+ #stage #title.entry-scene .start-actions .game-button-icon{width:calc(var(--u)*.45);height:calc(var(--u)*.45)}
+ #stage #title.entry-scene[data-has-save="true"] #startButton{min-height:var(--u);padding:calc(var(--u)*.1)}
+ #stage #title.entry-scene[data-has-save="true"] #startButton .game-button-copy b{font-size:calc(var(--u)*.25)}
+ #stage #title.entry-scene .save-summary{font-size:calc(var(--u)*.17)}
+ #stage #title.entry-scene .title-characters{inset:34% 2% 16% auto;width:46%;height:50%}
+ #stage #title.entry-scene .lobby-keeper-name{font-size:calc(var(--u)*.26);min-width:calc(var(--u)*1.2);padding:calc(var(--u)*.07)}
+ #stage #title.entry-scene .lobby-keeper-name small{display:none}
+ #stage #title.entry-scene .character-note{display:none}
+ #stage #title.entry-scene .title-bottom{left:5%;bottom:2%;gap:calc(var(--u)*.12)}
+ #stage #title.entry-scene .title-bottom .dream-game-button{min-height:var(--u);padding:calc(var(--u)*.1) calc(var(--u)*.2)}
+ #stage #title.entry-scene .title-bottom .game-button-copy b{font-size:calc(var(--u)*.21)}
+}
+#stage #title.entry-scene .title-bottom{z-index:4;opacity:1}
+@media(pointer:coarse){
+ #stage #title.entry-scene .title-top :is(.round,.lobby-motion-toggle){min-height:var(--u);height:var(--u);font-size:calc(var(--u)*.23)}
+ #stage #title.entry-scene .title-top .lobby-motion-toggle{padding:calc(var(--u)*.1) calc(var(--u)*.18)}
+ #stage #title.entry-scene .title-top .lobby-motion-toggle svg{width:calc(var(--u)*.3);height:calc(var(--u)*.3)}
+}

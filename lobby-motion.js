@@ -22,7 +22,7 @@
     function title(saved){
         document.getElementById('title').dataset.hasSave=String(saved);
         button(document.getElementById('startButton'),saved?'새 순찰 시작':'첫 순찰 떠나기','star',saved?'새로운 꿈 지킴이':'나의 꿈 지킴이 선택');
-        button(document.getElementById('continueButton'),'모험 계속','continue','기다리던 꿈길로');
+        button(document.getElementById('continueButton'),'모험 계속','star','기다리던 꿈길로');
     }
     function sample(time,id,reaction=-100,reduced=false){
         if(reduced)return {frame:0,lean:0,breath:1,offset:0};
@@ -55,6 +55,7 @@
     window.DREAM_LOBBY_MOTION={sample,sampleChoice,draw};
     window.createDreamLobby=function({stage,settings}){
         const root=document.getElementById('title'),portraits={},reactions={ari:-100,popo:-100},choiceReactions={ari:-100,popo:-100},query=matchMedia('(prefers-reduced-motion: reduce)');
+        let harbor=null;
         let elapsed=0,lastDraw=-1,paused=false,targetX=0,shift=0,lastReduced=null,selectionRoot=null,selection=[],lastSurface=null;
         try{paused=localStorage.getItem('dreamy-nights-lobby-motion-v1')==='off';}catch{}
         for(const id of ['ari','popo']){
@@ -78,6 +79,8 @@
         root.addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;const b=root.getBoundingClientRect();targetX=Math.max(-1,Math.min(1,(e.clientX-b.left)/b.width*2-1));});
         root.addEventListener('pointerleave',()=>targetX=0);
         function update(dt,mode,modalKind){
+            if(mode==='title'&&!harbor&&root.querySelector('.harbor-scene-bg'))harbor=window.createDreamHarborStage(root.querySelector('.harbor-scene-bg'));
+            else if(mode!=='title'&&harbor){harbor.dispose();harbor=null;}
             const reduced=paused||settings.reducedMotion||query.matches;
             if(reduced!==lastReduced){
                 stage.classList.toggle('lobby-still',reduced);motion.setAttribute('aria-pressed',String(!reduced));motion.setAttribute('aria-label',reduced?'로비 움직임 켜기':'로비 움직임 멈추기');
@@ -92,6 +95,7 @@
 
             if(lastDraw>=0&&(reduced||elapsed-lastDraw<1/30))return;
             lastDraw=elapsed;shift+=(targetX*5-shift)*.12;
+            if(mode==='title')harbor?.draw(elapsed);
             if(mode==='title')for(const [id,p]of Object.entries(portraits)){
                 if(!p.ready)continue;draw(p.canvas,p.image,id,sample(elapsed,id,reactions[id],reduced),reduced?0:shift);p.host.classList.add('motion-ready');
             }
