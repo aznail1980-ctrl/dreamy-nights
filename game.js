@@ -4,6 +4,8 @@
     const C = window.DREAM_CONTENT, AIR = window.DREAM_AIR, W = 1440, H = 810, GROUND = 651, SAVE_KEY = window.DREAM_W2_PREVIEW ? (window.DREAM_W2_PREVIEW.saveKey || 'dreamy-nights-w2-preview-'+window.DREAM_W2_PREVIEW.map) : 'dreamy-nights-chapter-one-v1', SETTINGS_KEY = 'dreamy-nights-settings-v1';
     const $ = id => document.getElementById(id), clamp = (n, a, b) => Math.max(a, Math.min(b, n));
     const imageKeys = [...new Set([...Object.keys(window.DREAM_ART_V49.files), ...(window.DREAM_ART_V44?.imageKeys || []), 'wearBeretV42', 'wearCrownV42', 'wearSatchelV42', 'wearBowV42', 'wearCreamScarfV42', 'wearTideScarfV42', 'wearCapeV42', 'ariWalkV41', 'popoWalkV41', 'ariClimbV41', 'popoClimbV41', 'popoFrontV41', 'chestClosedV41', 'chestOpenV41', 'crateV41', 'parcelV41', 'heroAriSprite', 'heroPopoSprite', ...C.remaster.icons.map(k => 'item-' + k), 'ari', 'ariSide', 'ariBody', 'ariLegBack', 'ariLegFront', 'ariAttack', 'popo', 'popoSide', 'popoAttack', 'sand', 'crab', 'box', 'boss', 'sky', 'sea', 'harbor', 'grass', 'platform', 'npcLumen', 'npcBaker', 'npcPost'])];
+    let gameAssetsReady=false, gameAssetTask=null, pendingEntry=null, entryLoader=null;
+    const assetStatus={loaded:0,total:imageKeys.length,failed:[]};
     let orientationBlocked = false, orientationGate;
     let sessionStarted = false, rpg, world, remaster, controls, journey, opening, lobby, growthUI, world2;
     let cameraY = 0, dialogueKey = '', autoClimb = 0;
@@ -260,6 +262,7 @@
     }
     function start(fresh = false, hero = 'ari') {
         if (!window.DREAM_W2_PREVIEW && opening && !opening.canStart()) { opening.open(); return; }
+        if (!gameAssetsReady) { waitForGameAssets(fresh,hero); return; }
         sessionStarted = true;
         audio.unlock();
         state = fresh ? defaultState() : loadSave() || defaultState();
@@ -282,6 +285,31 @@
         }
         else
             say(state.flags.metLumen ? '꿈나침반이 있지? 왼쪽 목표와 오른쪽 지도로 다음 길을 확인해 봐.' : '다시 왔구나! 우리 순찰을 계속하자.');
+    }
+    async function waitForGameAssets(fresh,hero){
+        if(pendingEntry)return;
+        const request=pendingEntry={fresh,hero};
+        setMode('loading');show('title',false);show('modal',false);show('loading');
+        entryLoader=window.createDreamLoading({root:$('loading'),settings});
+        entryLoader.progress(assetStatus.loaded,assetStatus.total);
+        await gameAssetTask;
+        if(pendingEntry!==request)return;
+        if(assetStatus.failed.length){entryLoader.fail(assetStatus.failed.length);return;}
+        entryLoader.finish();entryLoader=null;pendingEntry=null;show('loading',false);
+        start(fresh,hero);
+    }
+    async function prepareGameImages(){
+        let cursor=0;
+        async function worker(){while(cursor<imageKeys.length){const key=imageKeys[cursor++];await new Promise(resolve=>{
+            const img=new Image();img.decoding='async';img.fetchPriority='low';images[key]=img;
+            img.onload=()=>{const size=window.DREAM_EQUIPMENT.bodySizes[key];if(size&&(img.width!==size[0]||img.height!==size[1])){const body=document.createElement('canvas');[body.width,body.height]=size;body.getContext('2d').drawImage(img,0,0,...size);images[key]=body;}assetStatus.loaded++;entryLoader?.progress(assetStatus.loaded,assetStatus.total);const note=$('titlePreparation');if(note)note.textContent=`모험 자료 준비 중 · ${Math.floor(assetStatus.loaded/assetStatus.total*100)}%`;resolve();};
+            img.onerror=()=>{assetStatus.failed.push(key);resolve();};
+            img.src=window.DREAM_ART_V49.files[key]||'assets/'+key+'.webp';
+        });}}
+        await Promise.all(Array.from({length:6},worker));
+        gameAssetsReady=assetStatus.failed.length===0;
+        const note=$('titlePreparation');if(note){note.hidden=gameAssetsReady;note.textContent=gameAssetsReady?'':'일부 자료를 받지 못했어요. 입장할 때 다시 안내해 드릴게요.';}
+        return gameAssetsReady;
     }
     function toTitle() {
         remaster?.stopVoice();
@@ -1556,7 +1584,7 @@
         if (orientationBlocked) { requestAnimationFrame(loop); return; }
         tick(dt);
         lobby?.update(dt,mode,modalKind);
-        if(mode!=='modal'||menuBackdropDirty||lastDrawMode!==mode){
+        if(gameAssetsReady&&sessionStarted&&(mode!=='modal'||menuBackdropDirty||lastDrawMode!==mode)){
             renderer.draw({ state, player, enemies, particles, texts, waves, rings, camera, cameraY, clock, companion, pet, mode, shake, transition, settings, rpgInfo: rpg.view(), impacts, gateOpen: world.gateOpen });
             menuBackdropDirty=false;lastDrawMode=mode;
         }
@@ -1755,9 +1783,9 @@
         }
     });
     // Read-only inspection is useful for verifying a playthrough without changing game state.
-    window.DreamGame = Object.freeze({ inspect: () => state ? JSON.parse(JSON.stringify({ mode, orientationBlocked, modalKind, state, player, pet, enemies, cooldowns, controls: controls?.inspect(), interaction, camera, cameraY, autoWalk, solo: true, companions: [], hitstop, impacts, audioEvents: audio.events || [], audioMix:audio.inspect(), musicTheme: audio.scoreTheme, musicChanges: audio.musicChanges || [], journey: journey?.target(), nextAction: journey?.instruction(), loot: rpg.view().loot, voice: remaster.voiceStatus(), opening: opening?.inspect(), lobby:lobby?.inspect(), dialogue: mode === 'dialogue' ? conversation.inspect() : null, quest: activeQuest() })) : { mode }, version: '4.60.0' });
+    window.DreamGame = Object.freeze({ inspect: () => state ? JSON.parse(JSON.stringify({ mode, assetLoading:{ready:gameAssetsReady,...assetStatus}, orientationBlocked, modalKind, state, player, pet, enemies, cooldowns, controls: controls?.inspect(), interaction, camera, cameraY, autoWalk, solo: true, companions: [], hitstop, impacts, audioEvents: audio.events || [], audioMix:audio.inspect(), musicTheme: audio.scoreTheme, musicChanges: audio.musicChanges || [], journey: journey?.target(), nextAction: journey?.instruction(), loot: rpg.view().loot, voice: remaster.voiceStatus(), opening: opening?.inspect(), lobby:lobby?.inspect(), dialogue: mode === 'dialogue' ? conversation.inspect() : null, quest: activeQuest() })) : { mode }, version: '4.61.0' });
     opening = window.createDreamOpening({
-        hasSavedGame: () => !!loadSave(), mount: $('stage'), source: 'assets/intro/first-night.mp4?v=4.27.1', poster: 'assets/intro/first-night-poster.png', settings, setSound,
+        hasSavedGame: () => !!loadSave(), mount: $('stage'), source: 'assets/intro/first-night.mp4?v=4.27.1', poster: 'assets/delivery-v461/first-night-poster-6ec904f6.webp', settings, setSound,
         onOpen() { remaster?.stopVoice(); setMode('opening'); show('title', false); },
         onClose() { toTitle(); $('startButton').focus({preventScroll:true}); }
     });
@@ -1766,32 +1794,11 @@
         fit();
         applySettings();
         const loadingScreen = window.createDreamLoading({root:$('loading'),settings});
-        let loaded = 0, failed = [];
-        await Promise.all(imageKeys.map(key => new Promise(resolve => {
-            const img = new Image();
-            images[key] = img;
-            img.onload = () => {
-                const size = window.DREAM_EQUIPMENT.bodySizes[key];
-                if (size && (img.width !== size[0] || img.height !== size[1])) {
-                    const body = document.createElement('canvas');
-                    [body.width, body.height] = size;
-                    body.getContext('2d').drawImage(img, 0, 0, ...size);
-                    images[key] = body;
-                }
-                loaded++;
-                loadingScreen.progress(loaded,imageKeys.length);
-                resolve();
-            };
-            img.onerror = () => {
-                failed.push(key);
-                resolve();
-            };
-            img.src = window.DREAM_ART_V49.files[key] || 'assets/' + key + '.webp';
-        })));
-        if (failed.length) {
-            loadingScreen.fail(failed.length);
-            return;
-        }
+        // Only entry artwork gates the first screen. World assets load afterwards.
+        const entryFiles=['assets/loading-harbor-v4591.webp','assets/harbor-water-plate-v460.webp',DREAM_LOBBY_ART.ari.file,DREAM_LOBBY_ART.popo.file];
+        let entryDone=0;const entryFailures=[];
+        await Promise.all(entryFiles.map(url=>new Promise(resolve=>{const image=new Image();image.fetchPriority='high';image.onload=()=>{loadingScreen.progress(++entryDone,entryFiles.length);resolve();};image.onerror=()=>{entryFailures.push(url);resolve();};image.src=url;})));
+        if(entryFailures.length){loadingScreen.fail(entryFailures.length);return;}
         lobby=window.createDreamLobby({stage:$('stage'),settings});
         renderer = new window.DreamRenderer($('world'), images, C);
         growthUI=window.createDreamProgressUI({get reducedMotion(){return settings.reducedMotion;},get state(){return state;},get player(){return player;},get mode(){return mode;},openModal,save,refresh:updateHUD,sound:k=>audio.sfx(k),back:()=>rpg.details(),preview:(canvas,options)=>renderer.previewHero(canvas,state,options),changed:()=>{player.skillShield=false;player.skillShieldT=0;player.dashGift=0;}});
@@ -1810,6 +1817,7 @@
             const choose=enabled=>{setSound(enabled);closeModal();if(!window.DREAM_W2_PREVIEW)opening.maybeShow();};
             $('chooseSoundOn').onclick=()=>choose(true);$('chooseSoundOff').onclick=()=>choose(false);$('chooseSoundOn').focus({preventScroll:true});
         }else if(!window.DREAM_W2_PREVIEW)opening.maybeShow();
+        gameAssetTask=prepareGameImages();
         requestAnimationFrame(loop);
     }
     rpg = window.createDreamRPG({ get reducedMotion(){return settings.reducedMotion;}, get state() {

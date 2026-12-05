@@ -34,6 +34,7 @@ window.createDreamHarborStage=function(root){
 };
 window.createDreamLoading=function({root,settings={}}){
  const q=id=>root.querySelector('#'+id),motion=q('loadingMotion'),canvas=q('loadingEffects'),ctx=canvas.getContext('2d'),query=matchMedia('(prefers-reduced-motion: reduce)');
+ root.setAttribute('aria-busy','true');root.classList.remove('load-error');q('loadingRetry').hidden=true;motion.hidden=false;
  const art=root.querySelector('.load-keyart');
  let harbor=null;
  let stopped=false,failed=false,paused=false,raf=0,last=0,time=0;

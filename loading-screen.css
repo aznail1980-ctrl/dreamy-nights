@@ -1,5 +1,5 @@
 /* Painted harbor key art, layered camera movement and an actual loading meter. */
-#stage #loading.cinematic-loader{display:block;isolation:isolate;overflow:hidden;padding:0;background:#061b31 url('assets/entry-dream-sea.png') center/cover;color:#fff3d5}
+#stage #loading.cinematic-loader{display:block;isolation:isolate;overflow:hidden;padding:0;background:#061b31;color:#fff3d5}
 .load-visual,.load-vignette{position:absolute;inset:0;pointer-events:none}.load-visual{overflow:hidden;z-index:0}
 .load-keyart{width:100%;height:100%;object-fit:cover;object-position:66% 50%}
 .load-vignette{z-index:1;background:linear-gradient(90deg,#03152bd9,transparent 57%),linear-gradient(0deg,#041528f5,transparent 35%),linear-gradient(180deg,#02152b85,transparent 18%)}
@@ -36,3 +36,5 @@
  .load-destination{right:5%;bottom:26%;padding:9px 15px}.load-destination b{font-size:calc(var(--u)*.3)}.load-destination small{font-size:calc(var(--u)*.16)}
  .load-console{left:5%;right:5%;bottom:5%}#loading #loadingText{font-size:calc(var(--u)*.27)}#loadingPercent{font-size:calc(var(--u)*.4)}#loadingTip{font-size:calc(var(--u)*.21);max-width:100%}.load-seal{display:none}.load-bottomline{margin-top:13px}#loadingRetry{min-height:var(--u);font-size:calc(var(--u)*.3)}
 }
+
+#stage #loading.load-art-missing{background:#061b31 url(assets/delivery-v461/entry-dream-sea-fe02d728.webp) center/cover}

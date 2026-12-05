@@ -1,0 +1,716 @@
+[
+  {
+    "source": "assets/backdrop-trail-v49.png",
+    "target": "assets/delivery-v461/backdrop-trail-v49-7a650da9.webp",
+    "before": 3455745,
+    "after": 677380
+  },
+  {
+    "source": "assets/atlas-world-v48.png",
+    "target": "assets/delivery-v461/atlas-world-v48-83b013ce.webp",
+    "before": 3424750,
+    "after": 575716
+  },
+  {
+    "source": "assets/backdrop-tide-v49.png",
+    "target": "assets/delivery-v461/backdrop-tide-v49-8902ddfe.webp",
+    "before": 3289104,
+    "after": 626472
+  },
+  {
+    "source": "assets/backdrop-garden-v49.png",
+    "target": "assets/delivery-v461/backdrop-garden-v49-9f6f850e.webp",
+    "before": 3280370,
+    "after": 619168
+  },
+  {
+    "source": "assets/backdrop-observatory-v49.png",
+    "target": "assets/delivery-v461/backdrop-observatory-v49-f6c96670.webp",
+    "before": 3199952,
+    "after": 565222
+  },
+  {
+    "source": "assets/backdrop-waterway-v49.png",
+    "target": "assets/delivery-v461/backdrop-waterway-v49-85ec9f2b.webp",
+    "before": 3125338,
+    "after": 549084
+  },
+  {
+    "source": "assets/backdrop-town-v49.png",
+    "target": "assets/delivery-v461/backdrop-town-v49-4b689cfe.webp",
+    "before": 3067739,
+    "after": 568424
+  },
+  {
+    "source": "assets/backdrop-alley-v49.png",
+    "target": "assets/delivery-v461/backdrop-alley-v49-15b2c58d.webp",
+    "before": 3063632,
+    "after": 548134
+  },
+  {
+    "source": "assets/backdrop-beach-v49.png",
+    "target": "assets/delivery-v461/backdrop-beach-v49-5c2e6aca.webp",
+    "before": 3063035,
+    "after": 526322
+  },
+  {
+    "source": "assets/backdrop-archive-v49.png",
+    "target": "assets/delivery-v461/backdrop-archive-v49-97d65d9a.webp",
+    "before": 2950668,
+    "after": 512698
+  },
+  {
+    "source": "assets/world2/cut-bongsunKitchen-w2.png",
+    "target": "assets/delivery-v461/cut-bongsunKitchen-w2-1626ad10.webp",
+    "before": 2930484,
+    "after": 427642
+  },
+  {
+    "source": "assets/world2/backdrop-buttermill-w2.png",
+    "target": "assets/delivery-v461/backdrop-buttermill-w2-69495ece.webp",
+    "before": 2914114,
+    "after": 501834
+  },
+  {
+    "source": "assets/world2/cut-echoEpilogue-w2.png",
+    "target": "assets/delivery-v461/cut-echoEpilogue-w2-2aeb7b66.webp",
+    "before": 2900644,
+    "after": 394700
+  },
+  {
+    "source": "assets/world2/monster-underbakedGhost-w2.png",
+    "target": "assets/delivery-v461/monster-underbakedGhost-w2-f1b856bf.webp",
+    "before": 2876458,
+    "after": 593800
+  },
+  {
+    "source": "assets/backdrop-boss-v49.png",
+    "target": "assets/delivery-v461/backdrop-boss-v49-de1bae63.webp",
+    "before": 2869118,
+    "after": 474800
+  },
+  {
+    "source": "assets/world2/npc-bongsun-expressions.png",
+    "target": "assets/delivery-v461/npc-bongsun-expressions-51b7bfe2.webp",
+    "before": 2854038,
+    "after": 460786
+  },
+  {
+    "source": "assets/world2/memory-promise.png",
+    "target": "assets/delivery-v461/memory-promise-6c2ac938.webp",
+    "before": 2776938,
+    "after": 403056
+  },
+  {
+    "source": "assets/world2/props-cellar.png",
+    "target": "assets/delivery-v461/props-cellar-6d50810c.webp",
+    "before": 2733333,
+    "after": 482206
+  },
+  {
+    "source": "assets/storybookShelfV49.png",
+    "target": "assets/delivery-v461/storybookShelfV49-eb2c5861.webp",
+    "before": 2664098,
+    "after": 369058
+  },
+  {
+    "source": "assets/world2/backdrop-proofing-w2.png",
+    "target": "assets/delivery-v461/backdrop-proofing-w2-ba02b12b.webp",
+    "before": 2631500,
+    "after": 402816
+  },
+  {
+    "source": "assets/world2/monster-whipAvalanche-w2.png",
+    "target": "assets/delivery-v461/monster-whipAvalanche-w2-06d5a16a.webp",
+    "before": 2619957,
+    "after": 510720
+  },
+  {
+    "source": "assets/world2/backdrop-sugarslope-w2.png",
+    "target": "assets/delivery-v461/backdrop-sugarslope-w2-48d1ea78.webp",
+    "before": 2573012,
+    "after": 386562
+  },
+  {
+    "source": "assets/world2/backdrop-finalhall-w2.png",
+    "target": "assets/delivery-v461/backdrop-finalhall-w2-7eeab3dc.webp",
+    "before": 2558402,
+    "after": 410592
+  },
+  {
+    "source": "assets/world2/props-backstage-door.png",
+    "target": "assets/delivery-v461/props-backstage-door-94e88e58.webp",
+    "before": 2534074,
+    "after": 442198
+  },
+  {
+    "source": "assets/world2/memory-porridge.png",
+    "target": "assets/delivery-v461/memory-porridge-dec483f5.webp",
+    "before": 2530001,
+    "after": 332456
+  },
+  {
+    "source": "assets/world2/npc-shushu-expressions.png",
+    "target": "assets/delivery-v461/npc-shushu-expressions-e37451cd.webp",
+    "before": 2526701,
+    "after": 507862
+  },
+  {
+    "source": "assets/world2/backdrop-cellar-w2.png",
+    "target": "assets/delivery-v461/backdrop-cellar-w2-dfd892f4.webp",
+    "before": 2523803,
+    "after": 380770
+  },
+  {
+    "source": "assets/world2/backdrop-firstoven-w2.png",
+    "target": "assets/delivery-v461/backdrop-firstoven-w2-58fdd8df.webp",
+    "before": 2473940,
+    "after": 367520
+  },
+  {
+    "source": "assets/harborKitV49.png",
+    "target": "assets/delivery-v461/harborKitV49-da2bed1c.webp",
+    "before": 2468060,
+    "after": 433082
+  },
+  {
+    "source": "assets/world2/monster-cinnaTwist-w2.png",
+    "target": "assets/delivery-v461/monster-cinnaTwist-w2-f86212f1.webp",
+    "before": 2466656,
+    "after": 501732
+  },
+  {
+    "source": "assets/world2/monster-jarHop-w2.png",
+    "target": "assets/delivery-v461/monster-jarHop-w2-fd23d3f6.webp",
+    "before": 2409998,
+    "after": 402206
+  },
+  {
+    "source": "assets/world2/backdrop-chococave-w2.png",
+    "target": "assets/delivery-v461/backdrop-chococave-w2-d3db59f6.webp",
+    "before": 2406701,
+    "after": 343506
+  },
+  {
+    "source": "assets/world2/props-clues.png",
+    "target": "assets/delivery-v461/props-clues-9600a907.webp",
+    "before": 2396499,
+    "after": 414826
+  },
+  {
+    "source": "assets/world2/monster-whiskSpin-w2.png",
+    "target": "assets/delivery-v461/monster-whiskSpin-w2-d7b13906.webp",
+    "before": 2393258,
+    "after": 540626
+  },
+  {
+    "source": "assets/world2/backdrop-ovenalley-w2.png",
+    "target": "assets/delivery-v461/backdrop-ovenalley-w2-ce2a663d.webp",
+    "before": 2390072,
+    "after": 360312
+  },
+  {
+    "source": "assets/world2/monster-flourPuff-w2.png",
+    "target": "assets/delivery-v461/monster-flourPuff-w2-2c132f3b.webp",
+    "before": 2372181,
+    "after": 406618
+  },
+  {
+    "source": "assets/world2/monster-proofBubble-w2.png",
+    "target": "assets/delivery-v461/monster-proofBubble-w2-dabbb3ac.webp",
+    "before": 2371852,
+    "after": 389216
+  },
+  {
+    "source": "assets/inlandCrittersV422.png",
+    "target": "assets/delivery-v461/inlandCrittersV422-24b78652.webp",
+    "before": 2350437,
+    "after": 316584
+  },
+  {
+    "source": "assets/world2/backdrop-proofroom-w2.png",
+    "target": "assets/delivery-v461/backdrop-proofroom-w2-43116ee1.webp",
+    "before": 2342656,
+    "after": 337574
+  },
+  {
+    "source": "assets/world2/monster-emptyPlate-w2.png",
+    "target": "assets/delivery-v461/monster-emptyPlate-w2-0b679943.webp",
+    "before": 2310909,
+    "after": 374744
+  },
+  {
+    "source": "assets/world2/monster-smokeHog-w2.png",
+    "target": "assets/delivery-v461/monster-smokeHog-w2-03670903.webp",
+    "before": 2270302,
+    "after": 455402
+  },
+  {
+    "source": "assets/world2/backdrop-plaza-w2.png",
+    "target": "assets/delivery-v461/backdrop-plaza-w2-28599275.webp",
+    "before": 2260927,
+    "after": 322956
+  },
+  {
+    "source": "assets/boss-dough-leap.png",
+    "target": "assets/delivery-v461/boss-dough-leap-03315afe.webp",
+    "before": 2254554,
+    "after": 358660
+  },
+  {
+    "source": "assets/world2/madeleine-expressions.png",
+    "target": "assets/delivery-v461/madeleine-expressions-176a9c52.webp",
+    "before": 2249890,
+    "after": 394376
+  },
+  {
+    "source": "assets/world2/monster-ovenDoor-w2.png",
+    "target": "assets/delivery-v461/monster-ovenDoor-w2-8878d060.webp",
+    "before": 2239040,
+    "after": 336890
+  },
+  {
+    "source": "assets/world2/npc-croi-expressions.png",
+    "target": "assets/delivery-v461/npc-croi-expressions-97759223.webp",
+    "before": 2238554,
+    "after": 438446
+  },
+  {
+    "source": "assets/world2/monster-sootJelly-w2.png",
+    "target": "assets/delivery-v461/monster-sootJelly-w2-d42e5b1c.webp",
+    "before": 2202881,
+    "after": 446292
+  },
+  {
+    "source": "assets/world2/npc-baguette-expressions.png",
+    "target": "assets/delivery-v461/npc-baguette-expressions-a37caa92.webp",
+    "before": 2197466,
+    "after": 425808
+  },
+  {
+    "source": "assets/popoMotionV422.png",
+    "target": "assets/delivery-v461/popoMotionV422-52c8d6c3.webp",
+    "before": 2181165,
+    "after": 338440
+  },
+  {
+    "source": "assets/bossMotionV422.png",
+    "target": "assets/delivery-v461/bossMotionV422-1bd32181.webp",
+    "before": 2135171,
+    "after": 285070
+  },
+  {
+    "source": "assets/world2/items-bakery-atlas.png",
+    "target": "assets/delivery-v461/items-bakery-atlas-c951c211.webp",
+    "before": 2114655,
+    "after": 576856
+  },
+  {
+    "source": "assets/world2/props-recipe-memories.png",
+    "target": "assets/delivery-v461/props-recipe-memories-9f352fe8.webp",
+    "before": 2088199,
+    "after": 412884
+  },
+  {
+    "source": "assets/world2/monster-doughSloth-w2.png",
+    "target": "assets/delivery-v461/monster-doughSloth-w2-383bc839.webp",
+    "before": 2085890,
+    "after": 332702
+  },
+  {
+    "source": "assets/purifiedDepthCuteV441.png",
+    "target": "assets/delivery-v461/purifiedDepthCuteV441-f2289ebe.webp",
+    "before": 2083362,
+    "after": 550268
+  },
+  {
+    "source": "assets/world2/monster-measureCup-w2.png",
+    "target": "assets/delivery-v461/monster-measureCup-w2-e037f612.webp",
+    "before": 2066817,
+    "after": 289800
+  },
+  {
+    "source": "assets/purifiedCoastCuteV441.png",
+    "target": "assets/delivery-v461/purifiedCoastCuteV441-7e9896ef.webp",
+    "before": 2066732,
+    "after": 528454
+  },
+  {
+    "source": "assets/world2/npc-baguette-route.png",
+    "target": "assets/delivery-v461/npc-baguette-route-3e2af8a1.webp",
+    "before": 2054509,
+    "after": 267380
+  },
+  {
+    "source": "assets/world2/monster-chocoRipple-w2.png",
+    "target": "assets/delivery-v461/monster-chocoRipple-w2-a39b7057.webp",
+    "before": 2053503,
+    "after": 296728
+  },
+  {
+    "source": "assets/world2/monster-flourPuff-w2-calm.png",
+    "target": "assets/delivery-v461/monster-flourPuff-w2-calm-87d7404e.webp",
+    "before": 2035814,
+    "after": 376034
+  },
+  {
+    "source": "assets/boss-dust-leap.png",
+    "target": "assets/delivery-v461/boss-dust-leap-1bebe01a.webp",
+    "before": 2022919,
+    "after": 270152
+  },
+  {
+    "source": "assets/world2/monster-coldSteam-w2.png",
+    "target": "assets/delivery-v461/monster-coldSteam-w2-1997a597.webp",
+    "before": 1965763,
+    "after": 323024
+  },
+  {
+    "source": "assets/ariMotionV443.png",
+    "target": "assets/delivery-v461/ariMotionV443-3d79b250.webp",
+    "before": 1962028,
+    "after": 296882
+  },
+  {
+    "source": "assets/expressions/popoExpressionsV410.png",
+    "target": "assets/delivery-v461/popoExpressionsV410-630943cb.webp",
+    "before": 1868441,
+    "after": 479128
+  },
+  {
+    "source": "assets/world2/windmill-pretzel-v447.png",
+    "target": "assets/delivery-v461/windmill-pretzel-v447-2fe5fa5d.webp",
+    "before": 1863854,
+    "after": 225224
+  },
+  {
+    "source": "assets/regionPropsV415.png",
+    "target": "assets/delivery-v461/regionPropsV415-01b7ca0f.webp",
+    "before": 1838577,
+    "after": 509212
+  },
+  {
+    "source": "assets/expressions/ariExpressionsV410.png",
+    "target": "assets/delivery-v461/ariExpressionsV410-1d7708ec.webp",
+    "before": 1818992,
+    "after": 402916
+  },
+  {
+    "source": "assets/ariChargeV443.png",
+    "target": "assets/delivery-v461/ariChargeV443-05867c44.webp",
+    "before": 1778936,
+    "after": 218996
+  },
+  {
+    "source": "assets/ariDashV443.png",
+    "target": "assets/delivery-v461/ariDashV443-110bf2cc.webp",
+    "before": 1750919,
+    "after": 214472
+  },
+  {
+    "source": "assets/tideMotionV422.png",
+    "target": "assets/delivery-v461/tideMotionV422-1cc5029f.webp",
+    "before": 1750788,
+    "after": 377442
+  },
+  {
+    "source": "assets/world2/npc-shushu-sheet.png",
+    "target": "assets/delivery-v461/npc-shushu-sheet-5cacd022.webp",
+    "before": 1749912,
+    "after": 398566
+  },
+  {
+    "source": "assets/world2/monster-spatulaHop-w2.png",
+    "target": "assets/delivery-v461/monster-spatulaHop-w2-4bc53359.webp",
+    "before": 1734963,
+    "after": 205678
+  },
+  {
+    "source": "assets/regionItemsV415.png",
+    "target": "assets/delivery-v461/regionItemsV415-011a958d.webp",
+    "before": 1727980,
+    "after": 427662
+  },
+  {
+    "source": "assets/dungeonDepthV435.png",
+    "target": "assets/delivery-v461/dungeonDepthV435-d1241829.webp",
+    "before": 1717283,
+    "after": 533422
+  },
+  {
+    "source": "assets/world2/monster-cinnaTwist-w2-calm.png",
+    "target": "assets/delivery-v461/monster-cinnaTwist-w2-calm-3a0faa35.webp",
+    "before": 1710232,
+    "after": 255886
+  },
+  {
+    "source": "assets/world2/monster-underbakedGhost-w2-calm.png",
+    "target": "assets/delivery-v461/monster-underbakedGhost-w2-calm-8c3b8723.webp",
+    "before": 1703546,
+    "after": 420018
+  },
+  {
+    "source": "assets/world2/monster-chocoRipple-w2-calm.png",
+    "target": "assets/delivery-v461/monster-chocoRipple-w2-calm-6c6fce64.webp",
+    "before": 1697621,
+    "after": 204412
+  },
+  {
+    "source": "assets/coastalCrittersV422.png",
+    "target": "assets/delivery-v461/coastalCrittersV422-8a13211f.webp",
+    "before": 1687687,
+    "after": 365070
+  },
+  {
+    "source": "assets/gardenBudV415.png",
+    "target": "assets/delivery-v461/gardenBudV415-5354a49c.webp",
+    "before": 1664575,
+    "after": 331400
+  },
+  {
+    "source": "assets/tideBellCrabV414.png",
+    "target": "assets/delivery-v461/tideBellCrabV414-104cb82e.webp",
+    "before": 1656558,
+    "after": 397020
+  },
+  {
+    "source": "assets/world2/monster-sootJelly-w2-calm.png",
+    "target": "assets/delivery-v461/monster-sootJelly-w2-calm-ecf8c7e7.webp",
+    "before": 1647560,
+    "after": 266014
+  },
+  {
+    "source": "assets/world2/npc-croi-sheet.png",
+    "target": "assets/delivery-v461/npc-croi-sheet-e4c118b6.webp",
+    "before": 1633307,
+    "after": 355982
+  },
+  {
+    "source": "assets/dreamPortalV4202.png",
+    "target": "assets/delivery-v461/dreamPortalV4202-8f809e2c.webp",
+    "before": 1607759,
+    "after": 391532
+  },
+  {
+    "source": "assets/coastMotionV422.png",
+    "target": "assets/delivery-v461/coastMotionV422-7fb0cf4b.webp",
+    "before": 1588924,
+    "after": 374598
+  },
+  {
+    "source": "assets/world2/monster-ovenDoor-w2-calm.png",
+    "target": "assets/delivery-v461/monster-ovenDoor-w2-calm-acf81ab5.webp",
+    "before": 1578586,
+    "after": 192228
+  },
+  {
+    "source": "assets/world2/monster-whiskSpin-w2-calm.png",
+    "target": "assets/delivery-v461/monster-whiskSpin-w2-calm-1c9bc303.webp",
+    "before": 1567342,
+    "after": 257778
+  },
+  {
+    "source": "assets/world2/monster-smokeHog-w2-calm.png",
+    "target": "assets/delivery-v461/monster-smokeHog-w2-calm-334d361d.webp",
+    "before": 1560000,
+    "after": 234948
+  },
+  {
+    "source": "assets/outdoorMischiefV435.png",
+    "target": "assets/delivery-v461/outdoorMischiefV435-68dfb738.webp",
+    "before": 1533375,
+    "after": 474664
+  },
+  {
+    "source": "assets/windMothV415.png",
+    "target": "assets/delivery-v461/windMothV415-5896ccf6.webp",
+    "before": 1509295,
+    "after": 376608
+  },
+  {
+    "source": "assets/world2/npc-bongsun-sheet.png",
+    "target": "assets/delivery-v461/npc-bongsun-sheet-39a10227.webp",
+    "before": 1493550,
+    "after": 354298
+  },
+  {
+    "source": "assets/inkMimicV415.png",
+    "target": "assets/delivery-v461/inkMimicV415-c355e264.webp",
+    "before": 1485153,
+    "after": 336070
+  },
+  {
+    "source": "assets/world2/monster-proofBubble-w2-calm.png",
+    "target": "assets/delivery-v461/monster-proofBubble-w2-calm-2b707d65.webp",
+    "before": 1484737,
+    "after": 154552
+  },
+  {
+    "source": "assets/world2/monster-whipAvalanche-w2-calm.png",
+    "target": "assets/delivery-v461/monster-whipAvalanche-w2-calm-30f5b868.webp",
+    "before": 1481979,
+    "after": 328934
+  },
+  {
+    "source": "assets/world2/npc-baguette-sheet.png",
+    "target": "assets/delivery-v461/npc-baguette-sheet-ab44dea9.webp",
+    "before": 1478653,
+    "after": 330956
+  },
+  {
+    "source": "assets/world2/pomi-coop-sheet.png",
+    "target": "assets/delivery-v461/pomi-coop-sheet-c6fa0ea3.webp",
+    "before": 1434367,
+    "after": 255962
+  },
+  {
+    "source": "assets/waterOtterV415.png",
+    "target": "assets/delivery-v461/waterOtterV415-7be99c3f.webp",
+    "before": 1428288,
+    "after": 321312
+  },
+  {
+    "source": "assets/world2/npc-yeasty-sheet.png",
+    "target": "assets/delivery-v461/npc-yeasty-sheet-ae58953c.webp",
+    "before": 1422634,
+    "after": 373074
+  },
+  {
+    "source": "assets/patrolMischiefV435.png",
+    "target": "assets/delivery-v461/patrolMischiefV435-9384f61c.webp",
+    "before": 1421955,
+    "after": 419942
+  },
+  {
+    "source": "assets/dungeonCoastV435.png",
+    "target": "assets/delivery-v461/dungeonCoastV435-2b1744c2.webp",
+    "before": 1414822,
+    "after": 446788
+  },
+  {
+    "source": "assets/world2/monster-coldSteam-w2-calm.png",
+    "target": "assets/delivery-v461/monster-coldSteam-w2-calm-2a50583f.webp",
+    "before": 1410859,
+    "after": 183676
+  },
+  {
+    "source": "assets/world2/monster-jarHop-w2-calm.png",
+    "target": "assets/delivery-v461/monster-jarHop-w2-calm-292b1c18.webp",
+    "before": 1399101,
+    "after": 275286
+  },
+  {
+    "source": "assets/shoreSnailV415.png",
+    "target": "assets/delivery-v461/shoreSnailV415-7c422600.webp",
+    "before": 1385018,
+    "after": 293846
+  },
+  {
+    "source": "assets/world2/route-oven-kit.png",
+    "target": "assets/delivery-v461/route-oven-kit-7902035b.webp",
+    "before": 1379610,
+    "after": 302524
+  },
+  {
+    "source": "assets/ariIdleV443.png",
+    "target": "assets/delivery-v461/ariIdleV443-66ea3c62.webp",
+    "before": 1308537,
+    "after": 121154
+  },
+  {
+    "source": "assets/world2/monster-doughSloth-w2-calm.png",
+    "target": "assets/delivery-v461/monster-doughSloth-w2-calm-4f7a6369.webp",
+    "before": 1302534,
+    "after": 121086
+  },
+  {
+    "source": "assets/world2/monster-spatulaHop-w2-calm.png",
+    "target": "assets/delivery-v461/monster-spatulaHop-w2-calm-2589f01f.webp",
+    "before": 1283722,
+    "after": 121628
+  },
+  {
+    "source": "assets/ariClimbV443.png",
+    "target": "assets/delivery-v461/ariClimbV443-3f3d6b24.webp",
+    "before": 1209752,
+    "after": 302984
+  },
+  {
+    "source": "assets/world2/route-choco-kit.png",
+    "target": "assets/delivery-v461/route-choco-kit-d511f18c.webp",
+    "before": 1194807,
+    "after": 234720
+  },
+  {
+    "source": "assets/parcelBatV415.png",
+    "target": "assets/delivery-v461/parcelBatV415-6ad6a919.webp",
+    "before": 1179312,
+    "after": 252918
+  },
+  {
+    "source": "assets/ariWalkV443.png",
+    "target": "assets/delivery-v461/ariWalkV443-abced2b7.webp",
+    "before": 1162903,
+    "after": 305504
+  },
+  {
+    "source": "assets/world2/monster-emptyPlate-w2-calm.png",
+    "target": "assets/delivery-v461/monster-emptyPlate-w2-calm-58919cbf.webp",
+    "before": 1090939,
+    "after": 184214
+  },
+  {
+    "source": "assets/world2/route-proofing-kit.png",
+    "target": "assets/delivery-v461/route-proofing-kit-6eb02825.webp",
+    "before": 959609,
+    "after": 210130
+  },
+  {
+    "source": "assets/ariPortraitV443.png",
+    "target": "assets/delivery-v461/ariPortraitV443-6a47d13f.webp",
+    "before": 928478,
+    "after": 166172
+  },
+  {
+    "source": "assets/world2/monster-measureCup-w2-calm.png",
+    "target": "assets/delivery-v461/monster-measureCup-w2-calm-46a84e02.webp",
+    "before": 832909,
+    "after": 186070
+  },
+  {
+    "source": "assets/world2/props-roller-bridge.png",
+    "target": "assets/delivery-v461/props-roller-bridge-c31b4c1d.webp",
+    "before": 586750,
+    "after": 117372
+  },
+  {
+    "source": "assets/ariAttackV443.png",
+    "target": "assets/delivery-v461/ariAttackV443-a38d470b.webp",
+    "before": 578427,
+    "after": 117330
+  },
+  {
+    "source": "assets/wearBeret-fitted.png",
+    "target": "assets/delivery-v461/wearBeret-fitted-8cf681ba.webp",
+    "before": 575244,
+    "after": 77898
+  },
+  {
+    "source": "assets/intro/first-night-poster.png",
+    "target": "assets/delivery-v461/first-night-poster-6ec904f6.webp",
+    "before": 2749917,
+    "after": 444292
+  },
+  {
+    "source": "assets/entry-dream-sea.png",
+    "target": "assets/delivery-v461/entry-dream-sea-fe02d728.webp",
+    "before": 2554402,
+    "after": 367378
+  },
+  {
+    "source": "assets/ariLobbyV443.png",
+    "target": "assets/delivery-v461/ariLobbyV443-1cf5967f.webp",
+    "before": 1911291,
+    "after": 273020
+  }
+]

@@ -66,3 +66,6 @@
  #stage #title.entry-scene .title-top .lobby-motion-toggle{padding:calc(var(--u)*.1) calc(var(--u)*.18)}
  #stage #title.entry-scene .title-top .lobby-motion-toggle svg{width:calc(var(--u)*.3);height:calc(var(--u)*.3)}
 }
+#title .title-preparation{font-size:11px;line-height:1.4;margin:0;color:#b9d4d4}
+#title .title-preparation[hidden]{display:none}
+@media(pointer:coarse){#title .title-preparation{font-size:calc(var(--u)*.18);margin:0}}

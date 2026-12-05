@@ -77,7 +77,7 @@
         return f;
     };
     Object.assign(DREAM_LOBBY_ART.ari,{
-        file:'assets/ariLobbyV443.png',
+        file:'assets/delivery-v461/ariLobbyV443-1cf5967f.webp',
         frames:[[143,37,317,443],[630,37,315,443],[1115,37,319,443],[137,525,325,450],[622,526,327,449]],
         pivots:[[281,479],[768,479],[1254,479],[282,974],[768,974]],
         // Same scale through expression changes; a short greeting cannot enlarge the head.
