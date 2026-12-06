@@ -1,0 +1,9 @@
+/* Shared action affordances across character, items, pets and skills. */
+#stage #modal[data-kit="true"][data-kind] .modal-card :is(button.primary,button.secondary){min-height:48px;font-weight:700;line-height:1.35;transition:filter .12s,box-shadow .12s}
+#stage #modal[data-kit="true"][data-kind] .modal-card :is(button.primary,button.secondary):focus-visible{outline:3px solid #fff0bb;outline-offset:3px}
+#stage #modal[data-kit="true"][data-kind] .modal-card :is(button.primary,button.secondary):disabled{opacity:1;filter:none;background:#293c43;color:#bccac9;text-shadow:none;border:1px dashed #819695;box-shadow:inset 0 0 0 2px #142b31;cursor:default;clip-path:none}
+#stage #modal[data-kit="true"][data-kind] .modal-card :is(button.primary,button.secondary):enabled:hover{filter:brightness(1.12)}
+@media(pointer:coarse){#stage #modal[data-kit="true"][data-kind] .modal-card :is(button.primary,button.secondary){min-height:calc(var(--touch-size)*1.02);font-size:calc(var(--touch-size)*.34);padding:calc(var(--touch-size)*.16) calc(var(--touch-size)*.28)}}
+@media(prefers-reduced-motion:reduce){#stage #modal[data-kit="true"][data-kind] .modal-card :is(button.primary,button.secondary){transition:none}}
+
+@media(pointer:coarse){#stage #modal[data-kit="true"][data-kind="pets"] .modal-card #petDetails{min-height:calc(var(--touch-size)*1.02)}}

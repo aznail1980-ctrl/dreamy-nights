@@ -14,13 +14,13 @@ window.DreamKit = (() => {
         const focus = modal.querySelector(open ? '.kit-list-back' : (returnTo||'.kit-nav button'));
         focus?.focus({preventScroll:true});
     }
-    function mount(kind, navigate) {
+    function mount(kind, navigate, map = 0) {
         const modal=document.getElementById('modal'),content=document.getElementById('modalContent');
         modal.querySelector('.modal-card > .kit-nav')?.remove();
         modal.querySelector('.modal-card > .kit-footer')?.remove();
         modal.dataset.kit=String(kinds.has(kind));modal.dataset.detail='false';
         if(!kinds.has(kind))return;
-        document.getElementById('modalEyebrow').textContent='포근등대 · 순찰 준비실';
+        document.getElementById('modalEyebrow').textContent=(map>=10?'몽글 오븐 마을':'포근등대')+' · 순찰 준비실';
         // Keep the selected item readable while its action remains in a predictable footer.
         content.querySelectorAll('.item-detail,.costume-detail').forEach(panel=>{
             const body=document.createElement('div');body.className='kit-detail-body';

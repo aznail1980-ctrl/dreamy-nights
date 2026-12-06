@@ -5,16 +5,18 @@
  const normalize=raw=>({round:Number.isFinite(raw?.round)?Math.max(0,Math.min(1000000,Math.floor(raw.round))):0,visited:Array.isArray(raw?.visited)?[...new Set(raw.visited.filter(m=>routes.flat().includes(m)))]:[]});
  const data=s=>s.w2.patrol||(s.w2.patrol=normalize());
  const maps=s=>routes[data(s).round%routes.length];
+ // Prefer the current region, then the fewest unlocked exits; avoid fixed-order backtracking.
+ const nextMap=s=>{const pending=maps(s).filter(m=>!data(s).visited.includes(m)),distance=new Map([[s.map,0]]),queue=[s.map];for(let i=0;i<queue.length;i++){const m=queue[i];for(const e of C.exits[m]||[]){if(e.gate&&!s.flags[e.gate]||distance.has(e.to))continue;distance.set(e.to,distance.get(m)+1);queue.push(e.to);}}return pending.sort((a,b)=>(distance.get(a)??Infinity)-(distance.get(b)??Infinity))[0];};
  const ready=s=>!!s.flags.w2_completed&&maps(s).every(m=>data(s).visited.includes(m));
  const record=(s,e)=>{if(!s.flags.w2_completed||!e.repeatAfter||!maps(s).includes(s.map)||data(s).visited.includes(s.map))return false;data(s).visited.push(s.map);return true;};
  const claim=(s,round)=>{if(!ready(s)||data(s).round!==round||s.rpg.fragments>100000000-reward)return false;s.rpg.fragments+=reward;data(s).round++;data(s).visited=[];return true;};
  const exchange=s=>{if(!s.flags.w2_completed||!(s.rpg.inventory.w2Flour>=8)||s.rpg.fragments>99999996)return false;s.rpg.inventory.w2Flour-=8;s.rpg.fragments+=4;return true;};
- const label=s=>ready(s)?'광장 답례 바구니에서 강화 잔해물 8개 받기':'다음: '+C.maps[maps(s).find(m=>!data(s).visited.includes(m))].name+' · 한 무리 정화';
- window.DREAM_W2_PATROL={normalize,maps,ready,record,claim,exchange,label,reward};
+ const label=s=>ready(s)?'일시정지 → 광장으로 · 순찰 보상 8개 받기':'다음: '+C.maps[nextMap(s)].name+' · 한 무리 정화';
+ window.DREAM_W2_PATROL={normalize,maps,nextMap,ready,record,claim,exchange,label,reward};
  const init=DREAM_WORLD2.initialize;
  DREAM_WORLD2.initialize=function(s,raw){init(s,raw);s.w2.patrol=normalize(raw?.w2?.patrol);s.w2.patrol.visited=s.w2.patrol.visited.filter(m=>maps(s).includes(m));return s;};
  const target=DREAM_WORLD2.target;
- DREAM_WORLD2.target=function(s){if(!s.flags.w2_completed||s.map<10)return target.call(this,s);const map=ready(s)?11:maps(s).find(m=>!data(s).visited.includes(m));return {map,x:map===11?2890:C.maps[map].enemies.find(e=>e.repeatAfter)?.x||850,y:651,kind:'story',label:label(s)};};
+ DREAM_WORLD2.target=function(s){if(!s.flags.w2_completed||s.map<10)return target.call(this,s);const map=ready(s)?11:nextMap(s);return {map,x:map===11?2890:C.maps[map].enemies.find(e=>e.repeatAfter)?.x||850,y:651,kind:'story',label:label(s)};};
  const original=createDreamWorld2;
  window.createDreamWorld2=function(api){
   const system=original(api),hud=system.hud,interact=system.interact;

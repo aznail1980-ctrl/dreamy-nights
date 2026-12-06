@@ -425,7 +425,7 @@
             if(page===modalKind)return;
             mode=beforeModal;
             ({bag:()=>rpg.bag(),characterDetail:()=>rpg.details(),wardrobe:()=>world.wardrobe(),growth:()=>growthUI.open(),pets:()=>rpg.pets()})[page]?.();
-        });
+        }, state.map);
         if(kind==='character'){const confirm=$('modalContent').querySelector('.hero-confirm');if(confirm)$('modalContent').after(confirm);}
         show('modal');
         $('modal').querySelector('.modal-card').scrollTop = 0;
@@ -479,11 +479,13 @@
         };
         $('backTitle').onclick = toTitle;
         const returnToVillage = state.map >= 10 && (state.visited.includes(11) || state.flags.w2_proofingYard);
-        $('backTown').textContent = returnToVillage ? '몽글 광장으로 돌아가기' : '항구로 돌아가기';
+        const patrolReward = returnToVillage && window.DREAM_W2_PATROL?.ready(state);
+        $('backTown').textContent = patrolReward ? '광장으로 · 순찰 보상 받기' : returnToVillage ? '몽글 광장으로 돌아가기' : '항구로 돌아가기';
         $('backTown').disabled = !returnToVillage && !state.flags.metLumen;
         $('backTown').onclick = () => {
             closeModal();
-            enterMap(returnToVillage ? 11 : 2, false, returnToVillage ? 1190 : null);
+            enterMap(returnToVillage ? 11 : 2, false, returnToVillage ? (patrolReward ? 2890 : 1190) : null);
+            save();
         };
     }
     function openMap() {
@@ -673,19 +675,14 @@
             e.actionT = .65;
             e.windup = 0;
         }
-        e.poise = (e.poise || 0) + power;
-        const threshold = isBoss ? 28 : 10;
-        if (e.poise >= threshold && !finish) {
+        // Bosses retain their telegraphed cycle; repeated hits must not reset it forever.
+        if (!isBoss) e.poise = (e.poise || 0) + power;
+        if (!isBoss && e.poise >= 10 && !finish) {
             e.poise = 0;
-            e.stun = isBoss ? .7 : .85;
+            e.stun = .85;
             e.windup = 0;
             e.action = e.airFall ? 'recover' : null;
             if (!e.airFall) e.y = e.floorY ?? GROUND;
-            if (isBoss) {
-                e.phase = 'recover';
-                e.phaseT = 1.6;
-                e.action = 'recover';e.actionT=1.6;e.zone=null;
-            }
             floatText('걱정이 흔들려요!', e.x, e.y - C.creatures[e.type].size - 45, '#ffeac0');
         }
         // v4.52: every attack kind has its own weight (combat-feedback.js weights).
@@ -1242,7 +1239,7 @@
             return;
         }
         if (window.DREAM_MOTION.falling(e, dt)) return;
-        if (e.stun > 0)
+        if (e.stun > 0 && !window.DREAM_BOSS?.is(e))
             return;
         const c = C.creatures[e.type], dx = player.x - e.x;
         if (e.windup > 0 || e.action === 'strike')
@@ -1788,7 +1785,7 @@
         }
     });
     // Read-only inspection is useful for verifying a playthrough without changing game state.
-    window.DreamGame = Object.freeze({ inspect: () => state ? JSON.parse(JSON.stringify({ mode, assetLoading:{ready:gameAssetsReady,...assetStatus}, orientationBlocked, modalKind, state, player, pet, enemies, cooldowns, controls: controls?.inspect(), interaction, camera, cameraY, autoWalk, solo: true, companions: [], hitstop, impacts, audioEvents: audio.events || [], audioMix:audio.inspect(), musicTheme: audio.scoreTheme, musicChanges: audio.musicChanges || [], journey: journey?.target(), nextAction: journey?.instruction(), loot: rpg.view().loot, voice: remaster.voiceStatus(), opening: opening?.inspect(), lobby:lobby?.inspect(), dialogue: mode === 'dialogue' ? conversation.inspect() : null, quest: activeQuest() })) : { mode }, version: '4.62.0' });
+    window.DreamGame = Object.freeze({ inspect: () => state ? JSON.parse(JSON.stringify({ mode, assetLoading:{ready:gameAssetsReady,...assetStatus}, orientationBlocked, modalKind, state, player, pet, enemies, cooldowns, controls: controls?.inspect(), interaction, camera, cameraY, autoWalk, solo: true, companions: [], hitstop, impacts, audioEvents: audio.events || [], audioMix:audio.inspect(), musicTheme: audio.scoreTheme, musicChanges: audio.musicChanges || [], journey: journey?.target(), nextAction: journey?.instruction(), loot: rpg.view().loot, voice: remaster.voiceStatus(), opening: opening?.inspect(), lobby:lobby?.inspect(), dialogue: mode === 'dialogue' ? conversation.inspect() : null, quest: activeQuest() })) : { mode }, version: '4.63.0' });
     opening = window.createDreamOpening({
         hasSavedGame: () => !!loadSave(), mount: $('stage'), source: 'assets/intro/first-night.mp4?v=4.27.1', poster: 'assets/delivery-v461/first-night-poster-6ec904f6.webp', settings, setSound,
         onOpen() { remaster?.stopVoice(); setMode('opening'); show('title', false); },

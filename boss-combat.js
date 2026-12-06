@@ -9,7 +9,7 @@ window.DREAM_BOSS=(()=>{
   const floor=e.floorY??651,clamp=x=>Math.max(280,Math.min(a.width-240,x));
   if(!e.bossStage)e.bossStage=1;
   const next=stage(e);
-  if(next>e.bossStage&&e.phase!=='release'){
+  if(next>e.bossStage&&e.phase==='recover'){
    e.bossStage=next;e.phase='transition';e.phaseT=2.2;e.zone=null;e.action='recover';e.windup=0;e.y=floor;
    a.say(names(e)[next-1]+' · 숨을 고르는 지금 정화해요!',2.2);
   }

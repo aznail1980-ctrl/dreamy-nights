@@ -14,3 +14,5 @@ W.initialize(s,{w2:{patrol:{round:1,visited:[12,13,13,99]}}});assert.deepEqual(A
 let gear=0,flour=0;let seed=21;const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
 for(let i=0;i<1000;i++){const e=normal(16);for(const [id]of c.DREAM_CONTENT.rollDrops(e,16,rng)){if(c.DREAM_CONTENT.items[id].type==='equipment')gear++;if(id==='w2Flour')flour++;}assert(c.DREAM_CONTENT.creatures[e.type].exp>0);}
 assert(gear>100&&flour>500);console.log('PASS alternate routes, unique region stamps, save restore, claim replay guard, material exchange limits, boss exclusion; 1000 kills:',{gear,flour});
+
+const routeState={map:14,flags:{w2_completed:true},rpg:{fragments:0,inventory:{}}};W.initialize(routeState);for(const key of c.DREAM_CONTENT.worldFlags)routeState.flags[key]=true;assert.equal(P.nextMap(routeState),14);routeState.w2.patrol.visited=[14];assert.equal(P.nextMap(routeState),12);console.log('PASS current-region priority and shorter unlocked route');
