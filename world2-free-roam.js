@@ -11,12 +11,12 @@
  const record=(s,e)=>{if(!s.flags.w2_completed||!e.repeatAfter||!maps(s).includes(s.map)||data(s).visited.includes(s.map))return false;data(s).visited.push(s.map);return true;};
  const claim=(s,round)=>{if(!ready(s)||data(s).round!==round||s.rpg.fragments>100000000-reward)return false;s.rpg.fragments+=reward;data(s).round++;data(s).visited=[];return true;};
  const exchange=s=>{if(!s.flags.w2_completed||!(s.rpg.inventory.w2Flour>=8)||s.rpg.fragments>99999996)return false;s.rpg.inventory.w2Flour-=8;s.rpg.fragments+=4;return true;};
- const label=s=>ready(s)?'일시정지 → 광장으로 · 순찰 보상 8개 받기':'다음: '+C.maps[nextMap(s)].name+' · 한 무리 정화';
+ const label=s=>ready(s)?'일시정지 → 광장으로 · 순찰 보상 8개 받기':'다음: '+C.maps[nextMap(s)].name+' · 일반 몬스터 1마리 정화';
  window.DREAM_W2_PATROL={normalize,maps,nextMap,ready,record,claim,exchange,label,reward};
  const init=DREAM_WORLD2.initialize;
  DREAM_WORLD2.initialize=function(s,raw){init(s,raw);s.w2.patrol=normalize(raw?.w2?.patrol);s.w2.patrol.visited=s.w2.patrol.visited.filter(m=>maps(s).includes(m));return s;};
  const target=DREAM_WORLD2.target;
- DREAM_WORLD2.target=function(s){if(!s.flags.w2_completed||s.map<10)return target.call(this,s);const map=ready(s)?11:nextMap(s);return {map,x:map===11?2890:C.maps[map].enemies.find(e=>e.repeatAfter)?.x||850,y:651,kind:'story',label:label(s)};};
+ DREAM_WORLD2.target=function(s){if(!s.flags.w2_completed||s.map<10)return target.call(this,s);const map=ready(s)?11:nextMap(s),enemy=C.maps[map].enemies.find(e=>e.repeatAfter);return {map,x:map===11?2890:enemy?.x??850,y:map===11?651:enemy?.y??651,kind:'story',label:label(s)};};
  const original=createDreamWorld2;
  window.createDreamWorld2=function(api){
   const system=original(api),hud=system.hud,interact=system.interact;

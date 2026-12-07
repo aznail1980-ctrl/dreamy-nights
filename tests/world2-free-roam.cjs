@@ -16,3 +16,5 @@ for(let i=0;i<1000;i++){const e=normal(16);for(const [id]of c.DREAM_CONTENT.roll
 assert(gear>100&&flour>500);console.log('PASS alternate routes, unique region stamps, save restore, claim replay guard, material exchange limits, boss exclusion; 1000 kills:',{gear,flour});
 
 const routeState={map:14,flags:{w2_completed:true},rpg:{fragments:0,inventory:{}}};W.initialize(routeState);for(const key of c.DREAM_CONTENT.worldFlags)routeState.flags[key]=true;assert.equal(P.nextMap(routeState),14);routeState.w2.patrol.visited=[14];assert.equal(P.nextMap(routeState),12);console.log('PASS current-region priority and shorter unlocked route');
+
+for(const [map,round] of [[13,1],[14,0],[18,1]]){routeState.map=map;routeState.w2.patrol={round,visited:[]};assert.equal(W.target(routeState).y,normal(map).y,'patrol marker uses real platform height');assert.match(P.label(routeState),/1마리/);}console.log('PASS elevated patrol targets and exact completion wording');

@@ -7,3 +7,9 @@
 @media(prefers-reduced-motion:reduce){#stage #modal[data-kit="true"][data-kind] .modal-card :is(button.primary,button.secondary){transition:none}}
 
 @media(pointer:coarse){#stage #modal[data-kit="true"][data-kind="pets"] .modal-card #petDetails{min-height:calc(var(--touch-size)*1.02)}}
+
+/* Compact character controls retain a full touch target without splitting labels. */
+@media(pointer:coarse){
+ #stage #modal[data-kit="true"][data-kind="characterDetail"] .modal-card .keeper-actions :is(button.primary,button.secondary){font-size:calc(var(--touch-size)*.25);padding:2px;white-space:nowrap}
+ #stage #modal[data-kit="true"][data-kind="characterDetail"] .modal-card .keeper-view-controls button{font-size:calc(var(--touch-size)*.25);padding:2px;white-space:nowrap}
+}
