@@ -28,6 +28,9 @@ window.createDreamJourney=function(api){
  function instruction(t=target()){
   if(!t)return'자유 탐험 · 남은 기억과 부탁을 찾아보세요';
   const p=api.player;
+  // Completed expeditions can use the existing pause-menu return instead of retracing every room.
+  if(t.map===2&&s().map!==2&&s().map<10&&(s().flags.completed||s().killed.includes('boss1')))return '일시정지 → 항구로 돌아가기 · '+t.label;
+  if(t.map===11&&s().map>=10&&s().map!==11&&window.DREAM_WORLD2?.quest(s())?.map===11)return '일시정지 → 몽글 광장으로 돌아가기 · '+t.label;
   if(t.map!==s().map){const ex=api.route(t.map);if(!ex)return C.maps[t.map].name+' · 수첩에서 길의 단서 확인';t={map:s().map,x:ex.x,y:ex.y??651,label:C.maps[ex.to].name+' 방면 출구로',kind:'exit'};}
   const routeHint=window.DREAM_W2_ROUTES?.instruction?.(s(),p,t);if(routeHint)return routeHint;
   const route=C.nextRouteLadder?.(C.maps[s().map],p,t);

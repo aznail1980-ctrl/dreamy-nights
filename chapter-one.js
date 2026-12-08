@@ -28,6 +28,8 @@
  }
  // Preserve all story IDs, item rewards and exit coordinates so old saves can resume.
  for(const q of C.quests){const object=C.objects.find(o=>({starChartRead:'starChart',archiveRead:'archiveBook',bridgeOpened:'waterWheel',completed:'dreamBell'})[q.flag]===o.id);if(object)Object.assign(q,{targetX:object.x,targetY:object.y});}
+ C.quests[0].description='모래보숭이 3마리를 정화해요. 다른 적은 지나가도 괜찮아요.';
+ C.quests[1].description='폴짝게 2마리를 도와주세요. 목표를 마치면 항구로 향해요.';
  C.quests.find(q=>q.flag==='letterRead').description='창고 골목 두 조각과 기록실 한 조각을 뒤뚱에게 맡겨요.';
  C.items.page.effect='창고 골목 2조각 + 기록실 1조각 → 뒤뚱에게 전달';
  C.chapterBridge={steps:[

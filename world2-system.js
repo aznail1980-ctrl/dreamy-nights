@@ -6,7 +6,7 @@ window.DREAM_WORLD2={
   const base={...q,label:q.description,kind:'story'},w=s.w2;
   if(s.map!==q.map)return base;
   const enemyTarget=variant=>{const e=DREAM_CONTENT.maps[s.map].enemies.find(e=>(!variant||e.variant===variant)&&!s.killed.includes(e.id));return e?{...base,x:e.x,y:e.y,kind:'enemy',label:variant==='whipAvalanche'?'휘핑 산사태 · 공격 예고를 보고 대시로 피해요':'앞길의 걱정을 정화해요'}:null;};
-  if(q.id==='sugarSnowSlope')return{...base,label:w.snow?'드러난 간판을 살펴보고 슈슈와 이야기해요':'간판 앞 눈 더미에 모아 공격을 사용해요'};
+  if(q.id==='sugarSnowSlope')return{...base,label:w.snow?'드러난 간판을 살펴보고 슈슈와 이야기해요':'간판 앞에서 공격 버튼을 길게 눌렀다 놓아 눈을 치워요'};
   if(q.id==='halfRecipe'){const i=[0,1,2].find(i=>!w.recipeClues.includes(i));return i===undefined?{...base,label:'중앙 저울에서 세 기억을 연결해요'}:{...base,...DREAM_WORLD2_CONTENT.recipeClues[i],label:DREAM_WORLD2_CONTENT.recipeClues[i].name+' 살펴보기 · '+w.scales+' / 3'};}
   if(q.id==='pretzelMill'){
    const i=[0,1,2,3,4].find(i=>!w.butter.includes(i));
