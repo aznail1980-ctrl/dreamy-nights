@@ -37,7 +37,7 @@ window.createDreamJourney=function(api){
   if(route)return(route.ladder.x<p.x?'← ':'→ ')+'사다리로 '+(route.up?'위층':'아래층')+' · '+t.label;
 
   if(Math.abs(p.y-t.y)>85){const up=t.y<p.y,ls=C.maps[s().map].ladders.filter(l=>Math.abs((up?l.bottom:l.top)-p.y)<70).sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x)),l=ls[0];return(l?(l.x<p.x?'← ':'→ '):'')+'사다리로 '+(up?'위층':'아래층')+' · '+t.label;}
-  return(Math.abs(t.x-p.x)<(t.kind==='enemy'?165:100)?t.kind==='enemy'?'정화 · ':'상호작용 · ':t.x<p.x?'← ':'→ ')+t.label;
+  return(Math.abs(t.x-p.x)<(t.kind==='enemy'?165:100)?t.kind==='enemy'?'정화 · ':'상호작용 · ':t.x<p.x?'← ':'→ ')+t.label+(s().map===0&&!s().flags.firstMemory&&t.kind==='enemy'?' · 다른 적은 선택':'');
  }
  const foldKey='dreamy-nights-map-display-v49';let collapsed=true;
  try{collapsed=localStorage.getItem(foldKey)!=='expanded';}catch{}
