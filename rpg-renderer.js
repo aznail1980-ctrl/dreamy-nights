@@ -201,8 +201,6 @@
                 this.text(s.flags.completed ? '우리의 등대' : '기억을 모으는 꿈종', x, y - 244, 19, '#785978', 'center', 600);
             }
         }
-        if (r.rpgInfo?.combo > 1)
-            this.text(r.rpgInfo.combo + ' COMBO', r.player.x + 80, r.player.y - 214, 18, '#a56c94', 'center', 800);
         if (s.flags.completed) {
             for (let i = 0; i < 18; i++) {
                 const x = (i * 277 + r.clock * 18) % this.C.maps[s.map].width;

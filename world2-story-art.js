@@ -1,10 +1,10 @@
 'use strict';
-DREAM_EXPRESSION_FRAMES.madeleineW2={"key": "w2Expression_madeleine", "file": "assets/world2/madeleine-expressions.png", "eyeY": 6, "scale": 0.34576271186440677, "frames": [{"box": [46, 10, 555, 602], "anchor": [323.5, 10]}, {"box": [666, 9, 566, 603], "anchor": [949.0, 9]}, {"box": [22, 627, 590, 615], "anchor": [317.0, 627]}, {"box": [664, 633, 579, 609], "anchor": [953.5, 633]}], "emotions": {"smile": 0, "uneasy": 1, "touched": 2, "joy": 3, "laugh": 3}};
-DREAM_ART_V49.files.w2Expression_madeleine="assets/world2/madeleine-expressions.png";
-DREAM_ART_V49.files.w2Kitchen='assets/world2/cut-bongsunKitchen-w2.png';
-DREAM_ART_V49.files.w2MemoryPromise='assets/world2/memory-promise.png';
-DREAM_ART_V49.files.w2EchoEpilogue='assets/world2/cut-echoEpilogue-w2.png';
-DREAM_ART_V49.files.w2MemoryPorridge='assets/world2/memory-porridge.png';
+DREAM_EXPRESSION_FRAMES.madeleineW2={"key": "w2Expression_madeleine", "file": "assets/world2/madeleine-expressions.webp", "eyeY": 6, "scale": 0.34576271186440677, "frames": [{"box": [46, 10, 555, 602], "anchor": [323.5, 10]}, {"box": [666, 9, 566, 603], "anchor": [949.0, 9]}, {"box": [22, 627, 590, 615], "anchor": [317.0, 627]}, {"box": [664, 633, 579, 609], "anchor": [953.5, 633]}], "emotions": {"smile": 0, "uneasy": 1, "touched": 2, "joy": 3, "laugh": 3}};
+DREAM_ART_V49.files.w2Expression_madeleine="assets/world2/madeleine-expressions.webp";
+DREAM_ART_V49.files.w2Kitchen='assets/world2/cut-bongsunKitchen-w2.webp';
+DREAM_ART_V49.files.w2MemoryPromise='assets/world2/memory-promise.webp';
+DREAM_ART_V49.files.w2EchoEpilogue='assets/world2/cut-echoEpilogue-w2.webp';
+DREAM_ART_V49.files.w2MemoryPorridge='assets/world2/memory-porridge.webp';
 (()=>{
  const scenes=DreamExpressions.scenes;
  function cue(key,index,emotion){(scenes[key] ||= {})[index]=[{emotion}];}
@@ -28,7 +28,7 @@ DREAM_ART_V49.files.w2MemoryPorridge='assets/world2/memory-porridge.png';
    applications.hidden=!(data.key==='w2-twoApplications'&&data.index===4);
    figure.hidden=!memory;root.classList.toggle('w2-memory-active',!!memory);
    if(memory){const source=options.images[memory[0]]?.src||DREAM_ART_V49.files[memory[0]];if(picture.getAttribute('src')!==source)picture.src=source;picture.alt=memory[1];caption.textContent=memory[1];}
-   conversation.render({...data,expressionWho:data.key?.startsWith('w2-')&&data.who==='madeleine'?'madeleineW2':data.expressionWho});
+   conversation.render({...data,picture:data.picture||!!memory,expressionWho:data.key?.startsWith('w2-')&&data.who==='madeleine'?'madeleineW2':data.expressionWho});
   }};
  };
 })();

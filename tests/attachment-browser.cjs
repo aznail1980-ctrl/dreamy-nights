@@ -3,7 +3,7 @@ const fs=require('fs'),path=require('path'),assert=require('assert/strict'),{chr
 const root=path.resolve(__dirname,'..'),url=process.env.GAME_URL||'http://127.0.0.1:8769/';
 (async()=>{const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN});try{
  const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.addInitScript(()=>{localStorage.setItem('dreamy-nights-opening-complete-v2','complete');localStorage.setItem('dreamy-nights-settings-v1',JSON.stringify({sound:false,voice:false,soundChosen:true}));});
+ await page.addInitScript(()=>{localStorage.setItem('dreamy-nights-opening-complete-v3','complete');localStorage.setItem('dreamy-nights-settings-v1',JSON.stringify({sound:false,voice:false,soundChosen:true}));});
  await page.goto(url);await page.waitForFunction(()=>window.DreamGame?.inspect().mode==='title',null,{timeout:60000});
  await page.evaluate(()=>{const old=DreamRenderer.prototype.actor;DreamRenderer.prototype.actor=function(...a){window.__fitRenderer=this;return old.apply(this,a)};});
  await page.click('#startButton');await page.click('#confirmHero');await page.waitForFunction(()=>DreamGame.inspect().mode==='dialogue');await page.click('#dialogueSkip');await page.waitForFunction(()=>window.__fitRenderer);

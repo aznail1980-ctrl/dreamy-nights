@@ -5,7 +5,7 @@
         const d=this.C.regionCreatures[e.variant];if(!d)return oldEnemy.call(this,e);
         if(e.dead&&e.fade<=0)return;
         const spec=window.DREAM_REGION_ART[e.variant],im=this.images[e.variant+'V415'],c=this.ctx;
-        const frame=e.hurt>0?3:e.windup>0?1:e.action==='strike'?2:0,b=spec.frames[frame],sc=d.size/spec.frames[0][3];
+        const frame=e.windup>0?1:e.hurt>0?3:e.action==='strike'?2:0,b=spec.frames[frame],sc=d.size/spec.frames[0][3];
         const reduced=this.r.settings.reducedMotion,bob=reduced?0:Math.sin(e.elapsed*(e.variant==='windMoth'?6:3))*1.5;
         this.ellipse(e.x,e.floorY+3,30,5,'#45576430');
         c.save();c.translate(e.x,e.y-bob);c.scale(e.face||1,1);

@@ -1,15 +1,25 @@
 const fs=require('fs'),vm=require('vm'),path=require('path'),assert=require('assert/strict');
 const root=path.resolve(__dirname,'..'),ctx={document:{hidden:false,addEventListener(){}},console};ctx.window=ctx;vm.createContext(ctx);
-for(const file of ['audio-manifest.js','combat-audio-assets.js','audio-engine.js','combat-feedback.js'])vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),ctx);
-const meta=JSON.parse(fs.readFileSync(path.join(root,'assets/audio-v429/sources.json')));assert.equal(Object.keys(meta).length,42);
-for(const [name,clip] of Object.entries(meta)){
- const data=fs.readFileSync(path.join(root,clip.file));assert.equal(data.toString('ascii',0,4),'RIFF');assert.equal(data.readUInt32LE(24),32000);
- let offset=12,pcm;while(offset+8<data.length){const id=data.toString('ascii',offset,offset+4),n=data.readUInt32LE(offset+4);if(id==='data'){pcm=data.subarray(offset+8,offset+8+n);break;}offset+=8+n+(n%2);}
- assert(pcm);let peak=0,energy=0;for(let i=0;i<pcm.length;i+=2){const v=pcm.readInt16LE(i)/32768;peak=Math.max(peak,Math.abs(v));energy+=v*v;}assert(peak>.3&&peak<.7,name+' peak');assert(energy/(pcm.length/2)>.0001,name+' non-silent');assert(Math.abs(pcm.readInt16LE(0))<3&&Math.abs(pcm.readInt16LE(pcm.length-2))<3,name+' smooth boundaries');assert(clip.bassEnergyUnder180Hz<.01,name+' bass cap');
-}
-let hero='ari',time=1;const engine=new ctx.DreamAudioEngine({settings:{sound:true},getScene:()=>({hero,clock:time,playerX:0,theme:'beach'})});engine.ctx={get currentTime(){return time}};let heard=[];engine.play=(id)=>{assert(ctx.DREAM_AUDIO_ASSETS.effects[id],id);heard.push(id)};
+for(const file of ['audio-manifest.js','dream-sounds.js','audio-engine.js','combat-feedback.js'])vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),ctx);
+const E=ctx.DREAM_AUDIO_ASSETS.effects,S=ctx.DREAM_SOUNDS;
+for(const [id,a] of Object.entries(E)){const d=fs.readFileSync(path.join(root,a.file));assert.equal(d.toString('ascii',0,4),'RIFF',id);}
+for(const id in S.gain)assert(S.gain[id]>.05&&S.gain[id]<1.4,id);
+let hero='ari',time=1,clock=()=>({hero,clock:time,playerX:0,theme:'beach',mode:'play'});const engine=new ctx.DreamAudioEngine({settings:{sound:true},getScene:clock});const part=()=>({connect(){},start(){},stop(){},playbackRate:{},pan:{},gain:{setTargetAtTime(){},cancelScheduledValues(){}}});engine.ctx={get currentTime(){return time},createBufferSource:part,createGain:part,createStereoPanner:part};engine.musicBus=part();engine.buffers.get=()=>({});
+// The real play() decides what sounds; a name is taken only when it does.
+let heard=[];const take=engine.take;engine.take=name=>{const id=take.call(engine,name);assert(E[id],name);heard.push(name);engine.clips.clear();return id;};
+// every name the game can ask for has a sound, for both keepers
+for(hero of ['ari','popo'])for(const kind in S.events){time+=2;heard=[];engine.sfx(kind);assert.deepEqual(heard,[S.events[kind][0].replace('{h}',hero)],kind);}
 for(hero of ['ari','popo']){
- for(const kind of ['basic','plunge','charged']){time+=1;heard=[];const f=ctx.DREAM_COMBAT.fromWeapon({hero,grade:'unique',level:5,action:kind==='basic'?'light':kind});engine.combatSwing(f);engine.impact('box',true,false,0,f);assert(heard.includes('swing-'+kind+'-'+hero));assert(heard.some(id=>id.startsWith('strike-'+kind+'-'+hero)));assert(heard.includes('grade-unique')&&heard.includes('forge-resonance'));assert(heard.every(id=>ctx.DREAM_AUDIO_ASSETS.effects[id].file.startsWith('assets/audio-v429/')),'old metal/wood mixed into player hit');}
- for(const [event,clip] of Object.entries({jump:'jump',dodge:'dodge',hurt:'hurt',chargeReady:'ready',skill:'skill',playerGuard:'guard',playerControl:'control',playerBurst:'burst',purify:'purify'})){time+=1;heard=[];engine.sfx(event);assert.deepEqual(heard,['action-'+clip+'-'+hero]);}
+ const f=action=>ctx.DREAM_COMBAT.fromWeapon({hero,grade:'unique',level:5,action}),blow=(action,...a)=>{time+=2;heard=[];engine.impact('sand',0,f(action),...a);return heard;};
+ assert.deepEqual(blow('light'),['hit-1-'+hero]);assert.deepEqual(blow('light-2'),['hit-2-'+hero]);assert.deepEqual(blow('finisher'),['hit-3-'+hero]);
+ for(const n of [1,2]){time+=2;heard=[];engine.impact('sand',0,ctx.DREAM_COMBAT.fromWeapon({hero,grade:'low',level:0,action:'charged',charge:n}));assert.deepEqual(heard,['hit-charged-'+n+'-'+hero]);}
+ // met in the air: a light one; on the floor: only the floor's thump
+ assert.deepEqual(blow('plunge'),['hit-2-'+hero]);assert.deepEqual(blow('plunge',true),[]);heard=[];engine.combatLanding(f('plunge'),true);assert.deepEqual(heard,['hit-plunge-'+hero]);
+ for(const k of ['attack','control','guard']){time+=2;heard=[];engine.skillCast(f('skill-'+k));assert.deepEqual(heard,['skill-'+k+'-'+hero]);engine.impact('sand',0,f('skill-'+k));assert.equal(heard.length,1,'a skill sounds once');}
+ heard=[];for(const w of [0,1,2,3])engine.burst(w,hero);assert.deepEqual(heard,['burst-in-'+hero,'burst-1-'+hero,'burst-2-'+hero,'burst-3-'+hero]);
+ time+=9;heard=[];engine.purify();engine.purify();engine.purify(true);engine.purify(true,true);assert.deepEqual(heard,['purify-'+hero,'purify-bye','purify-short','boss-purify','boss-purify-calm']);
 }
-console.log('PASS 42 PCM clips, smooth boundaries and bass cap; both heroes/three attacks; no old weapon layers; 18 character action routes');
+// a crowd gives one sound; blows in a row climb and stop climbing
+time+=5;heard=[];const one=ctx.DREAM_COMBAT.fromWeapon({hero:'ari',grade:'low',level:0,action:'light'});engine.impact('sand',0,one);engine.impact('sand',0,one);assert.equal(heard.length,1);
+for(let i=0;i<20;i++){time+=.4;engine.impact('sand',0,one);}assert.equal(engine.streak,S.streak.max);time+=2;engine.impact('sand',0,one);assert.equal(engine.streak,0);
+console.log('PASS',Object.keys(E).length,'clips on disk;',Object.keys(S.events).length,'named sounds × 2 keepers; one sound per blow, skill and crowd; streak');

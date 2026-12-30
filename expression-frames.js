@@ -2,7 +2,7 @@
 window.DREAM_EXPRESSION_FRAMES = {
   "ari": {
     "key": "ariExpressionsV410",
-    "file": "assets/expressions/ariExpressionsV410.png",
+    "file": "assets/expressions/ariExpressionsV410.webp",
     "scale": 0.56,
     "eyeY": 158,
     "frames": [
@@ -143,7 +143,7 @@ window.DREAM_EXPRESSION_FRAMES = {
   },
   "popo": {
     "key": "popoExpressionsV410",
-    "file": "assets/expressions/popoExpressionsV410.png",
+    "file": "assets/expressions/popoExpressionsV410.webp",
     "scale": 0.51,
     "eyeY": 148,
     "frames": [

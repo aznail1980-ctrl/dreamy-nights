@@ -47,9 +47,9 @@
         beacons: { name: '돌아오는 길의 불빛', npc: 'lumen', goal: '해변·산책로·창고 골목의 길등 3개 밝히기', reward: '작은 등불 부적 · 꿈빛 40', flag: 'beaconsRewarded' }
     };
     C.quests = [
-        { name: '꺼져가는 꿈빛', description: '해변의 모래보숭이에게 빛을 되찾아요.', goal: 3, map: 0, ids: ['sand1', 'sand2', 'sand3'], reward: 25 },
-        { name: '등대까지 이어진 흔적', description: '산책로의 폴짝게를 정화해요.', goal: 2, map: 1, ids: ['crab1', 'crab2'], reward: 30 },
-        { name: '반장이 숨겨둔 걱정', description: '잠의 항구에서 루멘과 이야기해요.', goal: 1, map: 2, npc: 'lumen', flag: 'metLumen', reward: 35 },
+        { name: '꺼져가는 꿈빛', description: '첫잠 해변에서 모래보숭이 3마리를 정화해요.', goal: 3, map: 0, ids: ['sand1', 'sand2', 'sand3'], reward: 25, item: 'shoreBaton' },
+        { name: '등대까지 이어진 흔적', description: '살랑바람 산책로에서 폴짝게 2마리를 정화해요.', goal: 2, map: 1, ids: ['crab1', 'crab2'], reward: 30 },
+        { name: '반장이 숨겨둔 걱정', description: '잠의 항구 마을에서 루멘 반장에게 다가가 이야기해요.', goal: 1, map: 2, npc: 'lumen', flag: 'metLumen', reward: 35 },
         { name: '든든한 순찰 도시락', description: '마들렌과 함께 첫 도시락을 만들어요.', goal: 1, map: 2, npc: 'madeleine', flag: 'cookedFirst', reward: 30 },
         { name: '상자가 지키던 편지', description: '상자숨이 3개체의 편지 조각을 찾아요.', goal: 3, map: 3, ids: ['box1', 'box2', 'box3'], reward: 40 },
         { name: '조각난 마음을 잇는 일', description: '뒤뚱에게 편지 조각 3개를 맡겨요.', goal: 1, map: 2, npc: 'post', flag: 'letterRead', reward: 35 },

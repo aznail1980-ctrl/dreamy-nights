@@ -1,0 +1,68 @@
+/* A talk (conversation.js). Same units as dream-hud.css: 1440 x 810 on a computer, one screen pixel on a phone (.ph). */
+#dialogue{color:#fff6e0;font-family:var(--sans);background:none;--sx:36px;--sb:calc(var(--safe-bottom,0px)/var(--hk,1));--st:calc(var(--safe-top,0px)/var(--hk,1));cursor:pointer}
+#dialogue .t{position:absolute;left:0;top:0;width:calc(100%/var(--hk,1));height:calc(100%/var(--hk,1));transform:scale(var(--hk,1));transform-origin:0 0;overflow:hidden}
+#dialogue canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#dialogue [hidden]{display:none!important}
+#dialogue button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
+#dialogue .talk{position:absolute;left:0;right:0;bottom:0;box-sizing:border-box;min-height:calc(226px + var(--sb));padding:64px 0 calc(24px + var(--sb));animation:talk-in .3s var(--oc) both}
+#dialogue .band{position:absolute;inset:20px -20px 0;background:linear-gradient(#0b1730f4,#0b1730);clip-path:polygon(0 26px,100% 0,100% 100%,0 100%)}
+#dialogue .line{position:absolute;left:-20px;right:-20px;top:15px;height:31px;background:#ffb64a;clip-path:polygon(0 26px,100% 0,100% 5px,0 31px)}
+#dialogue .who{position:absolute;top:-10px;left:max(446px,calc(50% - 420px));height:56px;padding:0 34px;display:grid;place-items:center;z-index:1;color:#2a1c08;font:400 31px DreamJua,sans-serif;white-space:nowrap}
+#dialogue .who:before{content:"";position:absolute;inset:0;z-index:-1;transform:skewX(-12deg);background:linear-gradient(90deg,#ffc75e,#ffe0a0)}
+#dialogue[data-side="right"] .who{left:auto;right:max(446px,calc(50% - 420px))}
+#dialogue .tx{position:relative;width:840px;margin:0 auto;font-size:28px;line-height:1.6;font-weight:500;color:#fff6e0;white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere;text-align:left}
+#dialogue .tx .measure{display:block;visibility:hidden}
+#dialogue .tx .ink{position:absolute;inset:0;display:block}
+#dialogueRest{visibility:hidden}
+#dialogue .tx .read{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+#dialogue .end{position:absolute;right:52px;bottom:calc(26px + var(--sb));display:flex;align-items:center;gap:10px}
+#dialogue .end button{width:48px;height:48px;display:grid;place-items:center;color:#d9e2ec}
+#dialogue .end button:disabled{opacity:.38;cursor:default}
+#dialogue .end svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#dialogue .off .slash{display:block}#dialogue .slash{display:none}
+#dialogue .end .nx{width:auto;padding:0 16px;display:flex;gap:9px;background:#fff3d6;color:#14233f;font-weight:700;font-size:17px;transform:skewX(-12deg);white-space:nowrap}
+#dialogue .nx>*{transform:skewX(12deg)}
+#dialogue .nx kbd{border:0;box-shadow:none;margin:0;background:#14233f;color:#fff3d6;font:700 12px/1 var(--sans);padding:5px 7px;border-radius:5px;min-width:0}
+#dialogue .end button:not(:disabled):hover,#dialogue .skip:hover{filter:brightness(1.12)}
+#dialogue .pg{position:absolute;left:56px;bottom:calc(36px + var(--sb));font-size:15px;color:#b9c7da;font-variant-numeric:tabular-nums}
+#dialogue .skip{position:absolute;right:36px;top:calc(24px + var(--st));height:46px;min-width:0;min-height:0;padding:0 20px;transform:skewX(-12deg);background:#0b1730e6;font-size:16px;color:#fff6e0;white-space:nowrap}
+#dialogue .skip span{display:inline-block;transform:skewX(12deg)}
+#dialogue button:focus-visible{outline:3px solid #ffd35e;outline-offset:2px}
+#dialogue[data-side="narrator"] .who{display:none}
+#dialogue[data-side="narrator"] .tx{text-align:center;text-wrap:balance;color:#ffeccb}
+/* over a picture of the story */
+#dialogue.tale .band{top:-34px;background:linear-gradient(#04071a00,#04071ae6 40%,#04071a);clip-path:none}
+#dialogue.tale .line{display:none}
+#dialogue.tale .talk{animation-name:talk-fade}
+#dialogue.tale .who{left:max(300px,calc(50% - 420px));right:auto}
+.large-text #dialogue .tx{font-size:33px}
+/* phone */
+#dialogue.ph .talk{min-height:calc(112px + var(--sb));padding:38px 0 calc(10px + var(--sb))}
+#dialogue.ph .band{top:12px;clip-path:polygon(0 14px,100% 0,100% 100%,0 100%)}
+#dialogue.ph .line{top:9px;height:17px;clip-path:polygon(0 14px,100% 0,100% 3px,0 17px)}
+#dialogue.ph .who{top:-4px;left:calc(var(--sx) + 178px);height:32px;padding:0 18px;font-size:18px}
+#dialogue.ph[data-side="right"] .who{left:auto;right:calc(var(--sx) + 178px)}
+#dialogue.ph .tx{width:calc(100% - 2*var(--sx) - 212px);max-width:560px;margin:0 0 0 calc(var(--sx) + 14px);font-size:17px;line-height:1.5}
+#dialogue.ph .end{right:var(--sx);bottom:calc(12px + var(--sb));gap:0}
+#dialogue.ph .end button{width:44px;height:44px}
+#dialogue.ph .end .nx{width:auto;padding:0 13px;font-size:14px}
+#dialogue.ph .nx kbd{display:none}
+#dialogue.ph .end svg{width:20px;height:20px}
+#dialogue.ph .pg{left:auto;right:calc(var(--sx) + 150px);bottom:calc(26px + var(--sb));font-size:12px}
+#dialogue.ph.last .pg{right:calc(var(--sx) + 188px)}
+#dialogue.ph .skip{right:var(--sx);top:calc(8px + var(--st));height:44px;padding:0 15px;font-size:13px}
+#dialogue.ph.tale .band{top:-16px;clip-path:none}
+#dialogue.ph.tale .who{left:186px;right:auto}
+.large-text #dialogue.ph .tx{font-size:20px}
+/* leaving */
+#dialogue.leaving{display:block!important;pointer-events:none;animation:talk-fade .16s linear reverse both}
+#dialogue.leaving .talk{animation:talk-out .18s cubic-bezier(.4,0,1,1) both}
+@keyframes talk-in{from{opacity:0;translate:0 60px}}
+@keyframes talk-fade{from{opacity:0}}
+@keyframes talk-out{to{opacity:0;translate:0 60px}}
+.reduced-motion #dialogue .talk{animation:none}
+@media(prefers-reduced-motion:reduce){#dialogue .talk{animation:none}}
+/* pictures behind the story (story-scene.js) */
+#dialogue .story-scene[hidden]{display:none}
+#dialogue.story-picture{background:#04071a}
+body:has(#dialogue.story-picture:not(.hidden)) #toast{visibility:hidden}

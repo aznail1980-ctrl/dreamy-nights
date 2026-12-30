@@ -4,10 +4,10 @@
 (() => {
     const A=DREAM_ART_V49,E=DREAM_EQUIPMENT,W=DREAM_WEAR,M=DREAM_MOTION_ART.hero.ari;
     Object.assign(A.files,{
-        heroAriSprite:'assets/ariIdleV443.png',ariWalkV41:'assets/ariWalkV443.png',
-        ariClimbV41:'assets/ariClimbV443.png',ariDashV49:'assets/ariDashV443.png',
-        ariChargeV44:'assets/ariChargeV443.png',ariAttack:'assets/ariAttackV443.png',
-        ariMotionV422:'assets/ariMotionV443.png',ari:'assets/ariPortraitV443.png'
+        heroAriSprite:'assets/ariIdleV443.webp',ariWalkV41:'assets/ariWalkV443.webp',
+        ariClimbV41:'assets/ariClimbV443.webp',ariDashV49:'assets/ariDashV443.webp',
+        ariChargeV44:'assets/ariChargeV443.webp',ariAttack:'assets/ariAttackV443.webp',
+        ariMotionV422:'assets/ariMotionV443.webp',ari:'assets/ariPortraitV443.webp'
     });
     const local=(p,pivot,scale,flip=1)=>[(p[0]-pivot[0])*scale*flip,(p[1]-pivot[1])*scale];
     const pin=(neck,head,bow,angle=0)=>({neck,head,bow,angle});
@@ -77,7 +77,7 @@
         return f;
     };
     Object.assign(DREAM_LOBBY_ART.ari,{
-        file:'assets/delivery-v461/ariLobbyV443-1cf5967f.webp',
+        file:'assets/ariLobbyV443.webp',
         frames:[[143,37,317,443],[630,37,315,443],[1115,37,319,443],[137,525,325,450],[622,526,327,449]],
         pivots:[[281,479],[768,479],[1254,479],[282,974],[768,974]],
         // Same scale through expression changes; a short greeting cannot enlarge the head.

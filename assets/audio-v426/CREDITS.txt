@@ -16,4 +16,6 @@ Sound effects: Kenney Impact Sounds + RPG Audio (CC0).
 Creature vocal sources: pauliuw, Some kind of beings sounds(7) (CC0).
 https://opengameart.org/content/some-kind-of-beings-sounds7
 https://creativecommons.org/publicdomain/zero/1.0/
-Effects edited: trimming, gain, pitch and layering. Music unchanged; runtime volume/crossfade.
+Effects edited: trimming, gain, pitch and layering. Music: only a part of each piece repeats, the seams overlap, volume is adjusted, and the second night plays it slightly slower (일부 구간만 되풀이, 이음매 겹침, 음량 조절).
+
+assets/audio-v457: 이 게임을 위해 계산으로 만든 소리. 천 · 나무 · 상자 소리 일부는 Kenney(CC0).

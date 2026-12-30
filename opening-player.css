@@ -13,12 +13,11 @@
 .opening-bottom button{min-height:48px;border:1px solid #ebdeca55;border-radius:24px;padding:9px 18px;background:#28314688;color:#fff1da;font-size:16px}
 .opening-bottom .opening-skip{background:#eee0c823;color:#fff2d4}
 .opening-caption{position:absolute;bottom:93px;left:70px;right:70px;text-align:center;font-size:25px;letter-spacing:.025em;color:#fff3db;text-shadow:0 2px 12px #161e38,0 0 3px #161e38;pointer-events:none}
-.dream-opening.is-playing .opening-invitation{display:none}
+.dream-opening:is(.is-playing,:not(.needs-press,.has-error)) .opening-invitation{display:none}
 .dream-opening.is-playing .opening-shade{background:linear-gradient(0deg,#202638dd,transparent 33%)}
 .dream-opening button:focus-visible{outline:3px solid #f9d586;outline-offset:5px}
 .reduced-motion .opening-shade{transition:none}
 @media(pointer:coarse){
- .title-bottom .text-button{min-height:var(--touch-size,94px);font-size:24px}
  .opening-invitation{left:65px;top:90px;max-width:630px}
  .opening-invitation h2{font-size:52px}
  .opening-invitation>span{font-size:18px}

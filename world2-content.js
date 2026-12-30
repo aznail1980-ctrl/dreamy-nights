@@ -22,20 +22,25 @@
  const roster=[['flourPuff','flourPuff','flourPuff','doughSloth'],[],['ovenDoor','sootJelly','smokeHog','coldSteam'],['smokeHog','doughSloth'],['spatulaHop','chocoRipple'],[],['cinnaTwist','whiskSpin','whipAvalanche'],['proofBubble','jarHop'],['measureCup','emptyPlate'],['underbakedGhost']];
  const defs=[
  ['flourPuff','밀가루뭉치','rush',1,220,1.15,96],['smokeHog','탄내고슴이','fan',2,0,1.3,96],['cinnaTwist','계피회오리','rush',3,250,1.25,105],['doughSloth','반죽늘보','hop',2,155,1.35,96],['whiskSpin','거품기돌이','rush',3,280,1.2,105],['coldSteam','식은김','fan',2,0,1.5,98],['ovenDoor','덜컹문짝','hop',2,180,1.25,110],['sootJelly','그을음해파리','seed',2,0,1.3,108],['spatulaHop','주걱뜀이','hop',3,190,1.25,106],['chocoRipple','굳은물결','wake',3,230,1.35,99],['proofBubble','부글거품','fan',4,0,1.5,102],['jarHop','들썩항아리','hop',4,145,1.3,110],['measureCup','눈금컵','fan',4,0,1.3,106],['emptyPlate','빈접시','double',4,0,1.4,100],['whipAvalanche','휘핑 산사태','seed',5,0,1.6,240],['underbakedGhost','설익은 빵귀신','fan',6,0,1.6,280]];
+ // What each worry says to itself — shown in the notebook once it has been purified.
+ const worries={flourPuff:'또 안 부풀면 어쩌지?',smokeHog:'한 번 태웠으니 또 태울 거야.',cinnaTwist:'서두르다 다 엎을 것 같아.',doughSloth:'천천히 하면 늦었다고 하겠지?',whiskSpin:'멈추면 가라앉을까 봐.',coldSteam:'식은 건 다시 못 데우잖아.',ovenDoor:'열어 봤자 빈 오븐일 텐데.',sootJelly:'탄 자국은 안 지워져.',spatulaHop:'내 손이 닿으면 모양이 망가져.',chocoRipple:'굳어 버린 마음은 못 녹여.',proofBubble:'부풀다 꺼지면 더 창피해.',jarHop:'뚜껑을 열면 다 날아갈 거야.',measureCup:'조금만 틀려도 다 망쳐.',emptyPlate:'내놓을 게 없으면 어쩌지?',whipAvalanche:'완벽하지 않으면 무너질 거야.',underbakedGhost:'덜 익은 걸 내놓으면 실망하겠지?'};
  for(const [id,name,pattern,level,speed,warning,size]of defs){
-  const boss=level>=5;C.creatures['w2_'+id]={...C.creatures[boss?'boss':'sand'],name,hp:boss?(id==='underbakedGhost'?110:65):12+level*3,size,exp:boss?30:5+level};
-  C.regionCreatures[id]={name,pattern,level,speed,warning,size,range:boss?540:310,duration:.65,color:'#efc081',material:'w2Flour',type:'w2_'+id,lore:'식어 가는 오븐 마을에 모인 걱정.',hint:'몸을 웅크리면 피하고, 공격이 끝나면 정화해요.'};
+  const boss=level>=5;C.creatures['w2_'+id]={...C.creatures[boss?'boss':'sand'],name,hp:boss?(id==='underbakedGhost'?110:65):12+level*3,size,exp:boss?30:17+level*3};
+  C.regionCreatures[id]={name,pattern,level,speed,warning,size,range:boss?540:310,duration:.65,color:'#efc081',material:'w2Flour',type:'w2_'+id,lore:'식어 가는 오븐 마을에 모인 걱정.',worry:worries[id],hint:'몸을 웅크리면 피하고, 공격이 끝나면 정화해요.'};
  }
+ // The second night borrows the voices of the first, slower or faster.
+ const voices={flourPuff:['sand',1.15],doughSloth:['shoreSnail',.75],ovenDoor:['box',.8],sootJelly:['inkMimic',.9],smokeHog:['box',.9],coldSteam:['windMoth',.8],spatulaHop:['parcelBat',.9],chocoRipple:['waterOtter',.85],cinnaTwist:['windMoth',.9],whiskSpin:['parcelBat',1.1],whipAvalanche:['shoreSnail',.85],proofBubble:['gardenBud',.85],jarHop:['crab',.85],measureCup:['crab',1.1],emptyPlate:['gardenBud',1.15],underbakedGhost:['boss',1.25]};
+ for(const[id,[voice,voiceRate]]of Object.entries(voices))Object.assign(C.regionCreatures[id],{voice,voiceRate});
  keys.forEach((key,i)=>{
   const index=10+i,platforms=layouts[i].map(([x,y,w])=>({x,y,w,w2:true}));
   const ladders=platforms.map(p=>({x:p.x+95,top:p.y,bottom:651}));
   const enemies=roster[i].flatMap((variant,k)=>{
    const d=C.regionCreatures[variant],n=['whipAvalanche','underbakedGhost'].includes(variant)?1:variant==='flourPuff'?1:2;
-   return Array.from({length:n},(_,j)=>({id:`w2-${key}-${variant}-${k}-${j}`,variant,type:d.type,x:Math.min(widths[i]-500,850+k*620+j*290),y:651,level:d.level+3,hpScale:1,wild:false,repeatAfter:['whipAvalanche','underbakedGhost'].includes(variant)?null:repeatAfter[i]&&'w2_'+repeatAfter[i]}));
+   return Array.from({length:n},(_,j)=>({id:`w2-${key}-${variant}-${k}-${j}`,variant,type:d.type,x:Math.min(widths[i]-500,850+k*620+j*290),y:651,level:d.level+3,hpScale:d.level<5?4/3:1,wild:false,repeatAfter:['whipAvalanche','underbakedGhost'].includes(variant)?null:repeatAfter[i]&&'w2_'+repeatAfter[i]}));
   });
   C.maps.push({id:'w2-'+key,name:names[i],world:2,theme:'w2',backdrop:'w2Backdrop_'+key,width:widths[i],platforms,ladders,enemies,devices:[],decorations:[],buildings:[],sections:['발견하는 길','단서와 갈림길','돌아오는 지름길'],description:['반죽 언덕을 정화하면 폭신한 길이 열려요.','봉순의 화덕을 중심으로 탐험을 준비해요.','네 오븐에 불씨를 옮기고 두 사람의 흔적을 찾아요.','비탈을 내려가 지워진 이름을 찾아요.','겹겹의 초코 층을 내려찍으며 증인을 찾아요.','세 단서를 저울에 올리고 레시피의 주인을 알아봐요.','풍차 날개를 타고 올라 밀대로 저장고 입구를 열어요.','세 항아리를 데우고 잠든 효모를 깨워요.','포미와 두 작업대를 공명해 대기실을 열어요.','반죽·부풀기·굽기, 마지막 걱정을 함께 정화해요.'][i],region:'몽글 오븐 마을'});
   C.maps[index].musicTheme=['garden','town','alley','trail','tide','archive','observatory','waterway','archive','boss'][i];
-  C.exits[index]=[];C.mapPositions[index]=coords[i];DREAM_ART_V49.files['w2Backdrop_'+key]='assets/world2/backdrop-'+key+'-w2.png';
+  C.exits[index]=[];C.mapPositions[index]=coords[i];DREAM_ART_V49.files['w2Backdrop_'+key]='assets/world2/backdrop-'+key+'-w2.webp';
  });
  function link(a,x,b,xx,gate=''){C.exits[a].push({x,y:651,to:b,arrivalX:xx+130,gate,hint:'현재 의뢰의 단서를 먼저 확인해요.'});C.exits[b].push({x:xx,y:651,to:a,arrivalX:x-130,gate:a===2?'':gate,hint:'현재 의뢰의 단서를 먼저 확인해요.'});}
  link(2,430,10,100,'ovenRouteReady');link(10,3650,11,100,'w2_proofingYard');

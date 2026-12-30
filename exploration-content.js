@@ -3,8 +3,8 @@
 (() => {
  const C=window.DREAM_CONTENT;
  const themes=['beach','trail','town','alley','boss','tide','garden','observatory','archive','waterway'];
- window.DREAM_ART_V49={files:Object.fromEntries([...themes.map(t=>'backdrop-'+t+'-v49'),'ariDashV49','popoDashV49','harborKitV49','storybookShelfV49'].map(k=>[k,'assets/'+k+'.png'])),sheets:{}};
- window.DREAM_ART_V49.files.atlasWorldV48='assets/atlas-world-v48.png';
+ window.DREAM_ART_V49={files:Object.fromEntries([...themes.map(t=>'backdrop-'+t+'-v49'),'ariDashV49','popoDashV49','harborKitV49','storybookShelfV49'].map(k=>[k,'assets/'+k+'.webp'])),sheets:{}};
+ window.DREAM_ART_V49.files.atlasWorldV48='assets/atlas-world-v48.webp';
  C.maps.forEach((m,i)=>{
   m.backdrop='backdrop-'+m.theme+'-v49';
   m.bridgeX=m.width*(i%2?.49:.57);

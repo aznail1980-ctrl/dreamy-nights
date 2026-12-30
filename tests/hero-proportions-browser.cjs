@@ -5,7 +5,7 @@ const url=process.env.GAME_URL||'http://127.0.0.1:8773/';
  for(const [width,height,mobile] of [[1440,900,false],[844,390,true]]){
  const p=await b.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile}),errors=[];
  p.on('pageerror',e=>errors.push(e.message));
- await p.addInitScript(()=>{localStorage.setItem('dreamy-nights-opening-v1','seen');localStorage.setItem('dreamy-nights-settings-v1',JSON.stringify({sound:false,soundChosen:true,voice:false,reducedMotion:true}));});
+ await p.addInitScript(()=>{localStorage.setItem('dreamy-nights-opening-complete-v3','complete');localStorage.setItem('dreamy-nights-settings-v1',JSON.stringify({sound:false,soundChosen:true,voice:false,reducedMotion:true}));});
  await p.goto(url);await p.waitForFunction(()=>DreamGame?.inspect().mode==='title'&&DreamGame.inspect().lobby.ready.ari&&DreamGame.inspect().lobby.ready.popo);
  fs.mkdirSync('test-results',{recursive:true});await p.screenshot({path:`test-results/ari-proportions-title-${width}.png`});
  await p.click('#startButton');await p.click('[data-hero="ari"]');await p.screenshot({path:`test-results/ari-proportions-choice-${width}.png`});

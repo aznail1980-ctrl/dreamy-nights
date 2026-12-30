@@ -55,8 +55,8 @@
   if(guards.length){const e=guards.slice().sort((a,b)=>(Math.abs(a.y-player.y)*2+Math.abs(a.x-player.x))-(Math.abs(b.y-player.y)*2+Math.abs(b.x-player.x)))[0];return{map:s.map,x:e.x,y:e.floorY??e.y,label:C.regionCreatures[e.variant].name+' 정화 · 지킴이 '+done+'/2',kind:'enemy',dungeon:l.title,detail:l.description,progress:done,total:s.map===5||s.map===6?5:3};}
   let id,label;
   if(s.map===5){const index=[0,2,1][Math.min(2,s.world.tideStep||0)];id='tideBell'+index;label=['낮은 종','가운데 종','높은 종'][index]+' 울리기 · '+((s.world.tideStep||0)+1)+'/3';}
-  else if(s.map===6){const index=s.world.vanes.findIndex((v,i)=>v!==[1,3,0][i]);if(index<0)return null;id='windVane'+index;label=['아래 화단','가운데 온실','꼭대기 정원'][index]+' 풍향계 → '+['동','서','북'][index];}
-  else{id=s.map===8?'archiveBook':'waterWheel';label=s.map===8?'다락에서 마지막 순찰 기록 읽기':'수차에서 수문 맞추기';}
+  else if(s.map===6){const index=s.world.vanes.findIndex((v,i)=>v!==[1,3,0][i]);if(index<0)return null;id='windVane'+index;label=['아래 화단','가운데 온실','꼭대기 정원'][index]+' 풍향계 · '+['동','서','북'][index]+'쪽으로';}
+  else{id=s.map===8?'archiveBook':'waterWheel';label=s.map===8?'순찰 기록 읽기 · 다락에서':'수차에서 수문 맞추기';}
   const o=C.objects.find(o=>o.id===id);return{map:s.map,x:o.x,y:o.y,label,kind:'object',id,dungeon:l.title,detail:l.description,progress:2+(s.map===5?Math.min(2,s.world.tideStep||0):s.map===6?s.world.vanes.filter((v,i)=>v===[1,3,0][i]).length:0),total:s.map===5||s.map===6?5:3};
  };
 })();

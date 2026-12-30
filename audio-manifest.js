@@ -143,42 +143,6 @@ window.DREAM_AUDIO_ASSETS={
     }
   },
   "effects": {
-    "hit-soft-0": {
-      "file": "assets/audio-v426/hit-soft-0.wav",
-      "sources": [
-        "impact/Audio/impactPunch_medium_000.ogg",
-        "impact/Audio/impactGlass_light_000.ogg"
-      ],
-      "seconds": 0.29654166666666665,
-      "peak": 0.6626478139552607
-    },
-    "hit-shell-0": {
-      "file": "assets/audio-v426/hit-shell-0.wav",
-      "sources": [
-        "impact/Audio/impactMetal_light_000.ogg",
-        "impact/Audio/impactGlass_light_000.ogg"
-      ],
-      "seconds": 0.244125,
-      "peak": 0.6471657615737868
-    },
-    "hit-wood-0": {
-      "file": "assets/audio-v426/hit-wood-0.wav",
-      "sources": [
-        "impact/Audio/impactWood_medium_000.ogg",
-        "impact/Audio/impactGlass_light_000.ogg"
-      ],
-      "seconds": 0.2385,
-      "peak": 0.4158296379318816
-    },
-    "hit-heavy-0": {
-      "file": "assets/audio-v426/hit-heavy-0.wav",
-      "sources": [
-        "impact/Audio/impactWood_heavy_000.ogg",
-        "impact/Audio/impactGlass_light_000.ogg"
-      ],
-      "seconds": 0.25854166666666667,
-      "peak": 0.4286303482456599
-    },
     "chime-0": {
       "file": "assets/audio-v426/chime-0.wav",
       "sources": [
@@ -187,42 +151,6 @@ window.DREAM_AUDIO_ASSETS={
       "seconds": 0.82875,
       "peak": 0.2489243551012345
     },
-    "hit-soft-1": {
-      "file": "assets/audio-v426/hit-soft-1.wav",
-      "sources": [
-        "impact/Audio/impactPunch_medium_001.ogg",
-        "impact/Audio/impactGlass_light_001.ogg"
-      ],
-      "seconds": 0.279625,
-      "peak": 0.738679108376571
-    },
-    "hit-shell-1": {
-      "file": "assets/audio-v426/hit-shell-1.wav",
-      "sources": [
-        "impact/Audio/impactMetal_light_001.ogg",
-        "impact/Audio/impactGlass_light_001.ogg"
-      ],
-      "seconds": 0.20033333333333334,
-      "peak": 0.6099900696562292
-    },
-    "hit-wood-1": {
-      "file": "assets/audio-v426/hit-wood-1.wav",
-      "sources": [
-        "impact/Audio/impactWood_medium_001.ogg",
-        "impact/Audio/impactGlass_light_001.ogg"
-      ],
-      "seconds": 0.23975,
-      "peak": 0.41424132929922913
-    },
-    "hit-heavy-1": {
-      "file": "assets/audio-v426/hit-heavy-1.wav",
-      "sources": [
-        "impact/Audio/impactWood_heavy_001.ogg",
-        "impact/Audio/impactGlass_light_001.ogg"
-      ],
-      "seconds": 0.25616666666666665,
-      "peak": 0.4660876786335629
-    },
     "chime-1": {
       "file": "assets/audio-v426/chime-1.wav",
       "sources": [
@@ -230,42 +158,6 @@ window.DREAM_AUDIO_ASSETS={
       ],
       "seconds": 0.9742083333333333,
       "peak": 0.2762693735760153
-    },
-    "hit-soft-2": {
-      "file": "assets/audio-v426/hit-soft-2.wav",
-      "sources": [
-        "impact/Audio/impactPunch_medium_002.ogg",
-        "impact/Audio/impactGlass_light_002.ogg"
-      ],
-      "seconds": 0.36783333333333335,
-      "peak": 0.6626126776025038
-    },
-    "hit-shell-2": {
-      "file": "assets/audio-v426/hit-shell-2.wav",
-      "sources": [
-        "impact/Audio/impactMetal_light_002.ogg",
-        "impact/Audio/impactGlass_light_002.ogg"
-      ],
-      "seconds": 0.17279166666666668,
-      "peak": 0.6391205218755963
-    },
-    "hit-wood-2": {
-      "file": "assets/audio-v426/hit-wood-2.wav",
-      "sources": [
-        "impact/Audio/impactWood_medium_002.ogg",
-        "impact/Audio/impactGlass_light_002.ogg"
-      ],
-      "seconds": 0.252125,
-      "peak": 0.42287048577198205
-    },
-    "hit-heavy-2": {
-      "file": "assets/audio-v426/hit-heavy-2.wav",
-      "sources": [
-        "impact/Audio/impactWood_heavy_002.ogg",
-        "impact/Audio/impactGlass_light_002.ogg"
-      ],
-      "seconds": 0.269375,
-      "peak": 0.3197255448580329
     },
     "chime-2": {
       "file": "assets/audio-v426/chime-2.wav",
@@ -276,20 +168,10 @@ window.DREAM_AUDIO_ASSETS={
       "peak": 0.2761007205932084
     },
     "swish-0": {
-      "file": "assets/audio-v426/swish-0.wav",
-      "sources": [
-        "rpg/Audio/knifeSlice.ogg"
-      ],
-      "seconds": 0.32,
-      "peak": 0.5869884133699456
+      "file": "assets/audio-v429/swish-0.wav"
     },
     "swish-1": {
-      "file": "assets/audio-v426/swish-1.wav",
-      "sources": [
-        "rpg/Audio/knifeSlice2.ogg"
-      ],
-      "seconds": 0.32,
-      "peak": 0.8176608723466119
+      "file": "assets/audio-v429/swish-1.wav"
     },
     "cloth": {
       "file": "assets/audio-v426/cloth.wav",
@@ -298,30 +180,6 @@ window.DREAM_AUDIO_ASSETS={
       ],
       "seconds": 0.3,
       "peak": 0.4242016327498497
-    },
-    "chest": {
-      "file": "assets/audio-v426/chest.wav",
-      "sources": [
-        "rpg/Audio/doorOpen_2.ogg"
-      ],
-      "seconds": 1.0,
-      "peak": 0.86
-    },
-    "page": {
-      "file": "assets/audio-v426/page.wav",
-      "sources": [
-        "rpg/Audio/bookFlip1.ogg"
-      ],
-      "seconds": 0.5,
-      "peak": 0.05171878280143506
-    },
-    "coins": {
-      "file": "assets/audio-v426/coins.wav",
-      "sources": [
-        "rpg/Audio/handleCoins.ogg"
-      ],
-      "seconds": 0.7,
-      "peak": 0.7381456863313757
     },
     "mechanism": {
       "file": "assets/audio-v426/mechanism.wav",
@@ -386,16 +244,6 @@ window.DREAM_AUDIO_ASSETS={
       ],
       "seconds": 0.080625,
       "peak": 0.1080513690317423
-    },
-    "charge": {
-      "file": "assets/audio-v426/charge.wav",
-      "sources": [
-        "rpg/Audio/knifeSlice2.ogg",
-        "impact/Audio/impactWood_heavy_002.ogg",
-        "impact/Audio/impactGlass_medium_001.ogg"
-      ],
-      "seconds": 0.53025,
-      "peak": 0.5868254345334701
     },
     "cry-sand": {
       "file": "assets/audio-v426/cry-sand.wav",

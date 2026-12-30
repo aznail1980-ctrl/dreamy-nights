@@ -2,7 +2,7 @@
 /* Keep encounter IDs and crab loot compatibility when upgrading an existing save. */
 (() => {
     const C = window.DREAM_CONTENT, m = C.maps[5];
-    window.DREAM_ART_V49.files.tideBellCrabV414 = 'assets/tideBellCrabV414.png';
+    window.DREAM_ART_V49.files.tideBellCrabV414 = 'assets/tideBellCrabV414.webp';
     m.sections = ['기다림의 물가', '메아리 연결교', '귀항의 종마루'];
     m.platforms = [
         {x:800,y:341,w:2400}, {x:3400,y:341,w:1720},

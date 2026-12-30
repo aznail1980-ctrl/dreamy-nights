@@ -1,0 +1,53 @@
+/* Waking up · a new dream · the first choice of sound · the star chart · the waterway (dream-small.js). Same ruler as dream-windows.css. */
+#stage #modal:is([data-kind=fail],[data-kind=new],[data-kind=soundChoice],[data-kind=starChart],[data-kind=pipes]) .dw .gold{width:330px;height:80px;font-size:28px}
+#stage #modal:is([data-kind=fail],[data-kind=new],[data-kind=soundChoice],[data-kind=starChart],[data-kind=pipes]) .dw .pill{height:52px;padding:0 26px;font-size:18px}
+#stage #modal:is([data-kind=fail],[data-kind=new],[data-kind=soundChoice],[data-kind=starChart],[data-kind=pipes]) .dw .row0{gap:22px}
+#stage #modal:is([data-kind=fail],[data-kind=new],[data-kind=soundChoice],[data-kind=starChart],[data-kind=pipes]) .dw.ph .gold{width:210px;height:52px;font-size:19px}
+#stage #modal:is([data-kind=fail],[data-kind=new],[data-kind=soundChoice],[data-kind=starChart],[data-kind=pipes]) .dw.ph .pill{height:44px;padding:0 18px;font-size:14px}
+#stage #modal:is([data-kind=fail],[data-kind=new],[data-kind=soundChoice],[data-kind=starChart],[data-kind=pipes]) .dw.ph .row0{gap:14px}
+/* waking up */
+#stage #modal .dw .woke{font-size:64px;line-height:1.1;color:#fff6e0;text-shadow:0 5px 0 #1a0f2c,0 0 24px #1a0f2c;white-space:nowrap}#stage #modal .dw.ph .woke{font-size:34px;text-shadow:0 3px 0 #1a0f2c,0 0 24px #1a0f2c}
+#stage #modal .dw .stage3{display:flex;align-items:center;gap:12px;font-size:22px;color:#ffe3a0;white-space:nowrap}#stage #modal .dw .stage3 i{display:flex}#stage #modal .dw .stage3 svg.g{width:24px;height:24px;fill:#22355c;stroke:#8fa6cf}#stage #modal .dw .stage3 .on svg.g{fill:#ffd35e}
+#stage #modal .dw.ph .stage3{font-size:15px;gap:8px}#stage #modal .dw.ph .stage3 svg.g{width:16px;height:16px}
+#stage #modal .dw .still{font-size:20px;line-height:1.6;white-space:nowrap}#stage #modal .dw.ph .still{font-size:14px}
+#stage #modal .dw .kept{display:flex;gap:10px}#stage #modal .dw .kept>div{height:64px;padding:0 20px 0 14px;display:flex;align-items:center;gap:10px;transform:skewX(-12deg);background:#1a3265e0}#stage #modal .dw .kept>div>*{transform:skewX(12deg)}
+#stage #modal .dw .kept :is(img,svg){width:44px;height:44px;object-fit:contain}#stage #modal .dw .kept svg.g{fill:#ffd35e;stroke:none}#stage #modal .dw .kept b{display:block;font:400 26px/1.1 DreamJua,sans-serif;color:#ffe3a0}#stage #modal .dw .kept small{display:block;font-size:14px;color:#d9e6f6;white-space:nowrap}
+#stage #modal .dw.ph .kept{gap:6px}#stage #modal .dw.ph .kept>div{height:42px;padding:0 10px 0 8px;gap:5px}#stage #modal .dw.ph .kept :is(img,svg){width:26px;height:26px}#stage #modal .dw.ph .kept b{font-size:17px;line-height:1}#stage #modal .dw.ph .kept small{font-size:12px;line-height:1.15}
+#stage #modal .dw .again{font-size:28px;color:#ffe3a0}#stage #modal .dw.ph .again{font-size:18px}
+/* a new dream: the record is a card, and it pales while the hand is on the button that ends it */
+@keyframes dw-slide{from{opacity:0;translate:60px 0}}
+#stage #modal .dw .plate2{width:930px;height:470px;clip-path:polygon(100px 0,100% 0,calc(100% - 100px) 100%,0 100%);background:linear-gradient(#ffb64a,#ffb64a) top/100% 5px no-repeat,radial-gradient(circle at 21% 46%,#ffcf6a55,transparent 34%),linear-gradient(100deg,#1f3f7d,#101f42 46%,#0b1730);animation:dw-slide .34s cubic-bezier(.22,1,.36,1)}#stage #modal .dw .plate2>*{position:absolute}
+#stage #modal .dw .jr{left:66px;top:112px;width:252px;height:276px;background:url('assets/item-journal.webp') center/108% auto no-repeat;transition:filter .35s}#stage #modal .dw .plate2 h2{left:368px;top:46px;font-size:38px;color:#fff6e0;white-space:nowrap}
+#stage #modal .dw .rec{left:360px;top:112px;width:520px;height:100px;transform:skewX(-12deg);background:linear-gradient(#fff8e6,#f3e2ba);color:#3a2b1c;transition:filter .35s,opacity .35s}#stage #modal .dw .rec>div{transform:skewX(12deg);display:flex;align-items:center;gap:14px;height:100%;padding:0 20px 0 26px}
+#stage #modal .dw .rec canvas{width:76px}#stage #modal .dw .rec b{display:block;font:400 25px/1.3 DreamJua,sans-serif}#stage #modal .dw .rec small{font-size:16px;color:#5a4526;white-space:nowrap}#stage #modal .dw .rec em{font-style:normal}
+#stage #modal .dw .plate2>p{left:346px;top:236px;font-size:18px;line-height:1.65}#stage #modal .dw .plate2 .row0{left:322px;top:336px}
+#stage #modal .dw .plate2:has(#confirmNew:is(:hover,:focus,:active)) .rec{filter:grayscale(1);opacity:.38}#stage #modal .dw .plate2:has(#confirmNew:is(:hover,:focus,:active)) .jr{filter:grayscale(1) brightness(.75)}
+#stage #modal .dw.ph .plate2{width:630px;height:300px;clip-path:polygon(64px 0,100% 0,calc(100% - 64px) 100%,0 100%)}#stage #modal .dw.ph .jr{left:38px;top:66px;width:176px;height:192px}#stage #modal .dw.ph .plate2 h2{left:232px;top:26px;font-size:24px}
+#stage #modal .dw.ph .rec{left:228px;top:70px;width:344px;height:66px}#stage #modal .dw.ph .rec>div{gap:10px;padding:0 10px 0 14px}#stage #modal .dw.ph .rec canvas{width:48px}#stage #modal .dw.ph .rec b{font-size:17px}#stage #modal .dw.ph .rec small{font-size:12px}#stage #modal .dw.ph .plate2>p{left:220px;top:150px;font-size:14px}#stage #modal .dw.ph .plate2 .row0{left:204px;top:218px}
+/* sound or none: the whole piece is the button */
+#stage #modal .dw .ask2{text-align:center;font-size:44px;color:#fff6e0;text-shadow:0 4px 0 #1a0f2c}#stage #modal .dw .mid{text-align:center;font-size:19px}#stage #modal .dw .hushed{text-align:center;font-size:16px;line-height:1.55;color:#d9e6f6}
+#stage #modal .dw .pick2{display:flex;gap:20px}#stage #modal .dw .pick2 button{position:relative;width:470px;height:264px;overflow:hidden;transform:skewX(-12deg);background:linear-gradient(#2b4a86,#1a3265);box-shadow:inset 0 0 0 1.5px #7d93bd}#stage #modal .dw .pick2 button:hover{translate:0 -6px;filter:brightness(1.12)}#stage #modal .dw .pick2 .on{background:linear-gradient(#ffe0a0,#ffb64a);box-shadow:none;color:#2a1c08}
+#stage #modal .dw .pick2 button>*{position:absolute;transform:skewX(12deg)}#stage #modal .dw .pick2 canvas{left:36px;bottom:0;width:227px}#stage #modal .dw .pick2 i{left:286px;top:50px}#stage #modal .dw .pick2 svg.g{width:56px;height:56px}
+#stage #modal .dw .pick2 span{left:282px;bottom:44px;white-space:nowrap}#stage #modal .dw .pick2 b{display:block;font:400 29px/1.35 DreamJua,sans-serif}#stage #modal .dw .pick2 small{font-size:15px}
+#stage #modal .dw.ph .ask2{font-size:26px;text-shadow:0 3px 0 #1a0f2c}#stage #modal .dw.ph .mid{font-size:14px}#stage #modal .dw.ph .hushed{font-size:13px}#stage #modal .dw.ph .pick2{gap:12px}#stage #modal .dw.ph .pick2 button{width:312px;height:164px}
+#stage #modal .dw.ph .pick2 canvas{left:23px;width:141px}#stage #modal .dw.ph .pick2 i{left:178px;top:32px}#stage #modal .dw.ph .pick2 svg.g{width:35px;height:35px}#stage #modal .dw.ph .pick2 span{left:176px;bottom:26px}#stage #modal .dw.ph .pick2 b{font-size:19px}#stage #modal .dw.ph .pick2 small{font-size:12px}
+/* the two riddles: the picture is the window, words at its foot */
+#stage #modal .dw .place{left:var(--sx);top:36px;font-size:40px;color:#fff6e0}#stage #modal .dw .strip{left:0;right:0;bottom:0;height:182px;background:linear-gradient(90deg,#0b1730f2,#0b1730d8 70%,#0b173000)}
+#stage #modal .dw .clue{left:var(--sx);bottom:114px;font-size:33px;line-height:1.35;color:#fff6e0}#stage #modal .dw .tell{left:var(--sx);bottom:72px;font-size:19px;line-height:1.35;color:#ffe3a0}#stage #modal .dw mark{background:none;color:#ffd35e;border-bottom:3px solid #ffb64a}
+#stage #modal .dw.ph .place{top:12px;font-size:23px}#stage #modal .dw.ph .strip{height:87px}#stage #modal .dw.ph .clue{bottom:48px;font-size:20px}#stage #modal .dw.ph .tell{bottom:22px;font-size:14px}
+#stage #modal[data-kind=pipes] .dw .strip{height:120px}#stage #modal[data-kind=pipes] .dw .clue{bottom:68px;font-size:27px}#stage #modal[data-kind=pipes] .dw .tell{bottom:36px;font-size:18px}#stage #modal .dw .ways2{right:var(--sx);bottom:26px}
+#stage #modal[data-kind=pipes] .dw.ph .strip{height:81px}#stage #modal[data-kind=pipes] .dw.ph .clue{bottom:46px;font-size:17px}#stage #modal[data-kind=pipes] .dw.ph .tell{bottom:22px;font-size:14px}#stage #modal .dw.ph .ways2{bottom:16px}#stage #modal[data-kind=pipes] .dw.ph .ways2{gap:10px}
+#stage #modal[data-kind=pipes] .dw.slim .clue{font-size:15px}#stage #modal[data-kind=pipes] .dw.slim .gold{width:176px}
+#stage #modal .dw .node{border-radius:50%;display:grid;place-items:center;translate:-50% -50%;box-shadow:0 10px 26px #020a16;transition:scale .2s cubic-bezier(.34,1.56,.64,1)}#stage #modal .dw .node:hover{scale:1.06}
+#stage #modal .dw .node.lit{box-shadow:0 0 44px #ffcf6a,0 8px 20px #020a16aa}
+@keyframes dw-wink{50%{box-shadow:0 0 0 9px #fff3c4,0 0 50px 14px #ffcf6a}}#stage #modal .dw .node.wink{animation:dw-wink .7s 2}@keyframes dw-no{25%{translate:calc(-50% - 7px) -50%}75%{translate:calc(-50% + 7px) -50%}}#stage #modal .dw .node.no{animation:dw-no .3s}
+#stage #modal .dw .lab{translate:-50% 0;white-space:nowrap;font:400 24px/1.2 DreamJua,sans-serif;color:#fff6e0;paint-order:stroke;-webkit-text-stroke:6px #0b1730}#stage #modal .dw.ph .lab{font-size:15px;-webkit-text-stroke-width:4px}
+#stage #modal .dw .valve{border-radius:50%;translate:-50% -50%;background:radial-gradient(circle at 40% 30%,#ffeab6,#d9a94f 46%,#8a5a22);box-shadow:0 0 0 4px #3a2410,0 8px 18px #020a16cc}#stage #modal .dw .valve:hover{filter:brightness(1.1)}
+#stage #modal .dw .valve svg{position:absolute;inset:0;width:100%;height:100%;stroke:#3a2410;rotate:calc(var(--turn,0)*90deg);transition:rotate .25s cubic-bezier(.34,1.56,.64,1)}#stage #modal .dw .valve circle{fill:#14304a;stroke-width:3}#stage #modal .dw .valve path{fill:#fff3c4;stroke-width:3.5;stroke-linejoin:round}#stage #modal .dw .valve.lit path{fill:#7ff0ff}
+@keyframes dw-leak{30%{scale:1.1}60%{scale:.97}}#stage #modal .dw .valve.leak{animation:dw-leak .5s}
+#stage.reduced-motion #modal .dw :is(.node,.valve,.plate2){animation:none}
+/* the medals are brass (brass-medal.js): the picture carries its own rims, so the button keeps only its shadow */
+#stage #modal .dw .node img{position:absolute;left:50%;top:50%;width:calc(100% + 14px);height:calc(100% + 14px);max-width:none;translate:-50% -50%;pointer-events:none}
+#stage #modal .dw .again small{font:500 17px/1.4 "Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#fff3d6;margin-left:14px;letter-spacing:0}#stage #modal .dw.ph .again small{font-size:13px;margin-left:9px}
+#stage{-webkit-user-select:none;user-select:none} /* quick repeated clicks must not paint the words blue */
+#stage input,#stage textarea{-webkit-user-select:text;user-select:text}

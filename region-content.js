@@ -9,7 +9,7 @@
         inkMimic:{name:'잉크병 서기',map:8,type:'box',material:'inkPearl',size:99,pattern:'double',warning:1.3,range:350,color:'#c1b8ec',lore:'미처 쓰지 못한 순찰 기록이 잉크병 안에 모였어요.',hint:'깃펜을 든 뒤 잉크를 두 번 보내요. 두 번째까지 보고 다가가요.'},
         waterOtter:{name:'물레잠 수달',map:9,type:'crab',material:'waterCog',size:96,pattern:'wake',speed:300,duration:.48,warning:1.15,range:265,color:'#b4e2df',lore:'멈춘 수차 옆에서 귀항하는 배를 기다리다 잠들었어요.',hint:'꼬리를 세우면 짧게 돌진하고 물방울 하나를 남겨요.'}
     };
-    for(const id of [...Object.keys(C.regionCreatures),'regionItems','regionProps'])window.DREAM_ART_V49.files[id+'V415']='assets/'+id+'V415.png';
+    for(const id of [...Object.keys(C.regionCreatures),'regionItems','regionProps'])window.DREAM_ART_V49.files[id+'V415']='assets/'+id+'V415.webp';
     const materials=[['pearlChip','진주빛 조각','바닷바람 과자 · 조개 귀환 브로치'],['wishWing','소원잎 날개','꽃꿀 차 · 장미 소원 매듭'],['parcelRibbon','귀항 리본실','장미 소원 매듭'],['roseSeed','다시피움 씨앗','꽃꿀 차 · 장미 소원 매듭'],['inkPearl','기억 잉크알','첫항로 등불'],['waterCog','작은 수차 톱니','물길 찰떡 · 첫항로 등불']];
     C.regionIcons={};
     materials.forEach(([id,name,effect],i)=>{
@@ -33,7 +33,7 @@
         {id:'wishKnot',cost:{wishWing:2,parcelRibbon:2,roseSeed:2}},
         {id:'routeLantern',cost:{inkPearl:2,waterCog:2,seaGlass:2}}
     ];
-    const rosters={0:['shoreSnail','windMoth','shoreSnail'],1:['windMoth','gardenBud','windMoth'],3:['parcelBat','inkMimic','parcelBat'],5:['shoreSnail','waterOtter','tideBell'],6:['gardenBud','windMoth','gardenBud'],8:['inkMimic','parcelBat','inkMimic'],9:['waterOtter','tideBell','waterOtter']};
+    const rosters={0:['windMoth','shoreSnail'],1:['windMoth','gardenBud','windMoth'],3:['parcelBat','inkMimic','parcelBat'],5:['shoreSnail','waterOtter','tideBell'],6:['gardenBud','windMoth','gardenBud'],8:['inkMimic','parcelBat','inkMimic'],9:['waterOtter','tideBell','waterOtter']};
     for(const [index,roster]of Object.entries(rosters)){
         const m=C.maps[index];let n=0;
         for(const e of m.enemies){

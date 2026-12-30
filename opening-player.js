@@ -11,7 +11,7 @@ window.createDreamOpening = function ({mount, source, poster, settings, setSound
     root.setAttribute('aria-label', '첫 번째 밤의 시작 · 인트로');
     root.innerHTML = `<video class="opening-video" playsinline preload="none" aria-label="첫 순찰을 준비하는 아리와 포포"></video>
         <div class="opening-shade"></div><div class="opening-story" hidden><img alt=""><div><small class="opening-story-step"></small><h2></h2><p></p><button class="opening-story-next" type="button">다음 이야기</button></div></div>
-        <div class="opening-invitation"><span>OUR DREAMY NIGHTS</span><h2>서툰 꿈에도,<br>돌아갈 빛은 있으니까.</h2><button type="button" class="opening-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 11 7-11 7Z" fill="currentColor"/></svg><b>꿈의 문 열기</b></button><p class="opening-status" role="status">첫 번째 밤이 시작돼요.</p></div>
+        <div class="opening-invitation"><span>우리의 드리미 나이츠</span><h2>서툰 꿈에도,<br>돌아갈 빛은 있으니까.</h2><button type="button" class="opening-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 11 7-11 7Z" fill="currentColor"/></svg><b>꿈의 문 열기</b></button><p class="opening-status" role="status">첫 번째 밤이 시작돼요.</p></div>
         <p class="opening-caption" aria-live="off"></p>
         <div class="opening-bottom"><span class="opening-label">첫 번째 밤 · 작은 빛의 약속</span><div><button type="button" class="opening-pause" hidden>잠시 멈추기</button><button type="button" class="opening-sound">소리 끄기</button><button type="button" class="opening-story-open">그림으로 이야기 보기</button><button type="button" class="opening-skip">건너뛰기 <span aria-hidden="true">›</span></button></div></div>`;
     const video = root.querySelector('video'), play = root.querySelector('.opening-play'), pause = root.querySelector('.opening-pause'), sound = root.querySelector('.opening-sound'), skip = root.querySelector('.opening-skip'), status = root.querySelector('.opening-status'), caption = root.querySelector('.opening-caption');
@@ -42,7 +42,7 @@ window.createDreamOpening = function ({mount, source, poster, settings, setSound
         video.pause();
         if (mark) recordSeen();
         root.classList.add('hidden');
-        onClose();
+        onClose(mark && required);
         if (previousFocus?.isConnected && !previousFocus.closest('.hidden')) previousFocus.focus({preventScroll:true});
     }
     function mediaError() {
@@ -70,6 +70,7 @@ window.createDreamOpening = function ({mount, source, poster, settings, setSound
             if (orientationSuspended) video.pause();
             played = true;
             stopTimer();
+            root.classList.remove('needs-press');
             root.classList.add('is-playing');
             play.disabled = false;
             pause.hidden = false;
@@ -79,6 +80,7 @@ window.createDreamOpening = function ({mount, source, poster, settings, setSound
             if (!active) return;
             stopTimer();
             play.disabled = false;
+            root.classList.add('needs-press');
             if (error.name === 'AbortError' && orientationSuspended) { status.textContent = '가로 화면에서 꿈의 문을 다시 열어주세요.'; return; }
             if (error.name === 'NotAllowedError') status.textContent = '꿈의 문 열기를 한 번 더 눌러주세요.';
             else mediaError();
@@ -88,8 +90,8 @@ window.createDreamOpening = function ({mount, source, poster, settings, setSound
         if (active) return false;
         active = true; played = false; required = !canStart();storyIndex=-1;story.hidden=true;root.classList.remove('is-story');skip.hidden=required;storyOpen.hidden=false;
         previousFocus = document.activeElement;
-        root.classList.remove('hidden', 'is-playing', 'has-error');
-        status.textContent = required?'처음 만나는 이야기예요. 영상이나 그림으로 끝까지 만나주세요.':'첫 번째 밤이 시작돼요.';
+        root.classList.remove('hidden', 'is-playing', 'has-error', 'needs-press');
+        status.textContent = '';
         play.querySelector('b').textContent = '꿈의 문 열기';
         caption.textContent = '';
         play.disabled = false; pause.hidden = true;
@@ -98,13 +100,19 @@ window.createDreamOpening = function ({mount, source, poster, settings, setSound
         if (video.readyState) video.currentTime = 0;
         updateSound();
         onOpen();
-        play.focus({preventScroll:true});
+        startVideo();
         return true;
+    }
+    // Called inside the press itself, so the film may play with sound once the light has cleared.
+    function prime() {
+        if (!video.getAttribute('src')) video.src = source;
+        video.muted = true;
+        video.play().then(() => { if (!active) video.pause(); }, () => {});
     }
     function canStart(){ return seen || hasSavedGame(); }
     const story=root.querySelector('.opening-story'),storyOpen=root.querySelector('.opening-story-open'),storyNext=root.querySelector('.opening-story-next');
     const pages=[
-        {image:'assets/entry-dream-sea.png',title:'잠든 마음에도, 돌아갈 빛이 있어요',text:'잠의 바다에 밤이 내려앉으면 포근등대가 빛을 밝혀요. 길을 잃은 꿈들이 집으로 돌아갈 수 있도록요.'},
+        {image:'assets/entry-dream-sea.webp',title:'잠든 마음에도, 돌아갈 빛이 있어요',text:'잠의 바다에 밤이 내려앉으면 포근등대가 빛을 밝혀요. 길을 잃은 꿈들이 집으로 돌아갈 수 있도록요.'},
         {image:poster,title:'작은 꿈 지킴이의 첫 순찰',text:'아리와 포포는 각자의 용기를 품고 첫 순찰을 준비해요. 오늘은 어떤 마음을 만나게 될까요?'},
         {image:'assets/harbor.webp',title:'이제, 당신의 이야기가 시작돼요',text:'항구에서 만나는 이웃의 이야기를 듣고 작은 걱정들을 정화해 주세요. 함께할 꿈 지킴이를 고르고, 첫 번째 밤으로 떠나요.'}
     ];
@@ -133,7 +141,7 @@ window.createDreamOpening = function ({mount, source, poster, settings, setSound
     video.ontimeupdate = () => {
         const duration = video.duration;
         if (!Number.isFinite(duration) || !active) return;
-        caption.textContent = video.currentTime < duration * .48 ? '잠든 마음에, 작은 꿈빛이 찾아왔어요.' : '이제, 첫 순찰을 떠날 시간이에요.';
+        caption.textContent = video.currentTime < duration * .48 ? '잠든 마음에, 작은 꿈빛이 찾아왔어요.' : '아침이 오면, 모두 잊어버리겠지만.';
     };
     root.addEventListener('keydown', event => {
         event.stopPropagation();
@@ -148,5 +156,5 @@ window.createDreamOpening = function ({mount, source, poster, settings, setSound
     document.addEventListener('visibilitychange', () => {
         if (document.hidden && active && played && !video.paused) { video.pause(); paint(pause,'계속 보기','play'); }
     });
-    return {canStart,syncSound,setOrientationBlocked(blocked){orientationSuspended=blocked;if(blocked){video.pause();stopTimer();paint(pause,'계속 보기','play');}}, open, maybeShow: () => !canStart() && open(), close, inspect: () => ({active, seen, required, storyIndex, played, paused:video.paused, muted:video.muted, error:root.classList.contains('has-error')})};
+    return {canStart,syncSound,setOrientationBlocked(blocked){orientationSuspended=blocked;if(blocked){video.pause();stopTimer();paint(pause,'계속 보기','play');}}, open, prime, close, inspect: () => ({active, seen, required, storyIndex, played, paused:video.paused, muted:video.muted, error:root.classList.contains('has-error')})};
 };

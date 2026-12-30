@@ -23,8 +23,12 @@ https://creativecommons.org/publicdomain/zero/1.0/
 편집 내역: assets/audio-v426/CREDITS.txt, assets/audio-v427/CREDITS.txt
 게임용 합성 효과음 제작 내역: assets/audio-v429/CREDITS.txt
 점프·이단 점프 전용 합성 효과음: assets/audio-v440/CREDITS.txt
+때리기·기술·정화·움직임·보스·창의 효과음(assets/audio-v457): 이 게임을 위해 계산으로 만든 소리.
+그 가운데 천·나무·상자 소리 일부는 Kenney(CC0). 내역: assets/audio-v426/CREDITS.txt
+음악은 곡의 일부 구간만 되풀이하고, 이음매를 겹치고, 음량을 조절하며, 둘째 밤에는 조금 느리게 재생합니다.
 
 이미지·영상·음성 일부 제작에는 AI 도구가 사용되었습니다.
+지역 배경 조각(assets/scene)은 이 게임이 쓰던 배경·물건 그림에서 떼어 온 재료로 만들었습니다.
 인트로 영상에는 Higgsfield로 제작한 영상이 포함됩니다. 도구 사용 사실은 모든 산출물의 독점 저작권 또는 개별 이용 조건 검토 완료를 뜻하지 않습니다.
 보호 범위는 사람의 창작적 기여, 원자료에 대한 권리 및 적용되는 조건에 따라 달라집니다. 개별 외부 자산의 기존 안내와 이용 조건을 존중합니다.
 

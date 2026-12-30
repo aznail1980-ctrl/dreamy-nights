@@ -7,7 +7,7 @@
         if (e.variant !== 'tideBell') return previousEnemy.call(this,e);
         if (e.dead && e.fade <= 0) return;
         const c=this.ctx,r=this.r,im=this.images.tideBellCrabV414;
-        const frame=e.hurt>0?3:e.windup>0?1:e.action==='strike'?2:0;
+        const frame=e.windup>0?1:e.hurt>0?3:e.action==='strike'?2:0;
         const sc=.215, pulse=r.settings.reducedMotion?0:Math.sin(e.elapsed*3)*1.5;
         this.ellipse(e.x,e.floorY+3,36,5,'#456e8138');
         c.save();c.translate(e.x,e.y-pulse);c.scale(e.face||1,1);

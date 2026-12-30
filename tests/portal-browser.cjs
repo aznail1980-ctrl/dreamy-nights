@@ -8,7 +8,7 @@ const url = 'file://' + path.join(root, 'index.html'), key = 'dreamy-nights-chap
     const errors = [], checks = [];
     try {
         const setup = await browser.newPage();
-        await setup.addInitScript(() => localStorage.setItem('dreamy-nights-opening-v1', 'seen'));
+        await setup.addInitScript(() => localStorage.setItem('dreamy-nights-opening-complete-v3','complete'));
         await setup.goto(url);
         await setup.waitForFunction(() => window.DreamGame?.inspect().mode === 'title', {}, { timeout: 45000 });
         await setup.click('#startButton'); await setup.click('#confirmHero');
@@ -32,7 +32,7 @@ const url = 'file://' + path.join(root, 'index.html'), key = 'dreamy-nights-chap
             p.on('pageerror', e => errors.push(e.message));
             await p.addInitScript(({ key, state }) => {
                 localStorage.setItem(key, JSON.stringify(state));
-                localStorage.setItem('dreamy-nights-opening-v1', 'seen');
+                localStorage.setItem('dreamy-nights-opening-complete-v3','complete');
                 localStorage.setItem('dreamy-nights-settings-v1', JSON.stringify({ voice: false, sound: false }));
             }, { key, state });
             await p.goto(url);
@@ -59,7 +59,7 @@ const url = 'file://' + path.join(root, 'index.html'), key = 'dreamy-nights-chap
                     const canvas = document.createElement('canvas'); canvas.width = 360; canvas.height = 340;
                     const renderer = new DreamRenderer(canvas, {}, DREAM_CONTENT);
                     renderer.W = 360; renderer.H = 340;
-                    renderer.r = { camera: 0, cameraY: 0, settings: { reducedMotion: true }, clock: 0, player: { x: 130, y: 290 } };
+                    renderer.r = { view: dreamView(0, 0), settings: { reducedMotion: true }, clock: 0, player: { x: 130, y: 290 } };
                     const draw = time => { renderer.r.clock = time; renderer.ctx.clearRect(0, 0, 360, 340); renderer.portal(180, '빛나는 꿈길', false, false, 290, 'tide'); return canvas.toDataURL(); };
                     const still = draw(0) === draw(20);
                     renderer.r.settings.reducedMotion = false;

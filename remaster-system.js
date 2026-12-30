@@ -1,7 +1,7 @@
 'use strict';
 window.createDreamRemaster = function (api) {
     const C = window.DREAM_CONTENT, G = 651, $ = id => document.getElementById(id), s = () => api.state, m = () => C.maps[s().map];
-    let lastSection = '', musicTheme = '', voiceAudio = null, voiceToken = 0, currentVoice = null;
+    let musicTheme = '', voiceAudio = null, voiceToken = 0, currentVoice = null;
     function initialize(state, raw) {
         for (const map of C.maps)
             map.platforms = map.platforms.filter(p => !p.bridge);
@@ -93,7 +93,7 @@ window.createDreamRemaster = function (api) {
         p.vx = 0;
         p.vy = 0;
         p.grounded = false;
-        const target = Math.abs(dx) > 9 ? 0 : dir * 145;
+        const target = Math.abs(dx) > 9 ? 0 : dir * (dir < 0 ? 210 : 260); // up · down
         p.climbSpeed += Math.sign(target - p.climbSpeed) * Math.min(Math.abs(target - p.climbSpeed), 850 * dt);
         const before = p.y;
         p.y = Math.max(l.top, Math.min(l.bottom, p.y + p.climbSpeed * dt));
@@ -113,6 +113,8 @@ window.createDreamRemaster = function (api) {
         const p = api.player;
         return m().devices.filter(d => Math.abs(d.x - p.x) < 85 && Math.abs(d.y - p.y) < 65 && (!['cache', 'switch'].includes(d.kind) || !s().remaster.devices.includes(d.id))).map(d => ({ type: 'device', device: d, label: d.label }))[0];
     }
+    // Whoever stands on the lift means the lift, whatever is beside it.
+    const onLift = () => { const near = nearest(); return near?.device.kind === 'lift' && Math.abs(near.device.x - api.player.x) < 50 ? near : null; };
     function interact(d) {
         const p = api.player;
         if (d.kind === 'camp') {
@@ -153,7 +155,7 @@ window.createDreamRemaster = function (api) {
         }
     }
     function update(dt) {
-        if(voiceAudio)voiceAudio.volume=api.settings.sound?Math.min(1,api.settings.volume*2.8*(api.settings.voiceVolume??1)*(currentVoice?.gain||1)):0;
+        if(voiceAudio)voiceAudio.volume=api.settings.sound?Math.min(1,api.settings.volume*DREAM_SOUNDS.voice*(api.settings.voiceVolume??1)*(currentVoice?.gain||1)):0;
         if (api.mode !== 'play')
             return;
         const p = api.player;
@@ -193,15 +195,9 @@ window.createDreamRemaster = function (api) {
             else if(Math.abs(life.vx)>3)n.face=Math.sign(life.vx);
             n.greetingActive=life.greeting>0;
         }
-        const section = m().sections[Math.max(0, Math.min(2, Math.round((G - p.y) / 310)))];
-        if (section !== lastSection) {
-            lastSection = section;
-            $('areaName').textContent = section;
-        }
         // Lift has a landing at both ends, so it can be called from either platform.
         const lift = m().devices.find(d => d.kind === 'lift');
-        if (lift && !p.lift)
-            lift.y = p.y < 300 ? 31 : 651;
+        if (lift) lift.y = p.lift ? p.y : p.y < 300 ? 31 : 651;
     }
     function routePoint(target) {
         const p = api.player, ty = target.y ?? G;
@@ -216,17 +212,6 @@ window.createDreamRemaster = function (api) {
         const l = ladders.sort((a, b) => (Math.abs(a.x - p.x) + Math.abs(a.x - target.x) * .22) - (Math.abs(b.x - p.x) + Math.abs(b.x - target.x) * .22))[0];
         return l ? { x: l.x, climb: Math.abs(l.x - p.x) < 30 ? (up ? -1 : 1) : 0 } : { x: target.x, climb: 0 };
     }
-    function localMap() {
-        if (api.mode !== 'play' && !(api.mode === 'modal' && api.modalKind === 'localMap'))
-            return;
-        const map = m(), p = api.player, x = v => v / map.width * 1000, y = v => (v + 160) / 900 * 350;
-        api.openModal('localMap', map.name + ' · 탐험 지도', `<p>세 층의 길은 사다리로 이어져 있어요. 점선 틈은 점프하거나 다리 장치를 복구해 건널 수 있어요.</p><div class="local-atlas"><svg viewBox="0 0 1000 350" role="img" aria-label="현재 지역의 상층, 중층, 해안길과 사다리 지도"><path d="M0 ${y(G)}H1000" stroke="#c6b199" stroke-width="12"/>${map.platforms.map(v => `<path d="M${x(v.x)} ${y(v.y)}h${x(v.w)}" stroke="#9ebbad" stroke-width="8"/>`).join('')}${map.ladders.map(v => `<path d="M${x(v.x)} ${y(v.top)}V${y(v.bottom)}" stroke="#edd59c" stroke-width="3"/>`).join('')}${C.objects.filter(o => o.map === s().map).map(o => `<circle cx="${x(o.x)}" cy="${y(o.y) - 10}" r="5" fill="#d49bbb"><title>${o.id}</title></circle>`).join('')}${map.devices.map(o => `<text x="${x(o.x)}" y="${y(o.y) - 10}" fill="#f0dfb8" font-size="16">${{ camp: '⌂', lift: '↕', cache: '✦', vent: '↑', switch: '⚙' }[o.kind]}<title>${o.label}</title></text>`).join('')}<circle cx="${x(p.x)}" cy="${y(p.y) - 8}" r="8" fill="#fff7bd" stroke="#b88c80" stroke-width="3"/></svg></div><div class="map-levels">${map.sections.map((n, i) => `<span>${i + 1}층 · ${n}</span>`).join('')}</div><p class="atlas-legend">● 내 위치 · 분홍 점: 발견할 것 · 노란 선: 사다리 · ⌂ 야영지 · ↕ 승강기 · ✦ 보물</p><button id="wholeAtlas" class="primary">섬 전체 지도 M →</button>`, 'EXPLORE EVERY LAYER');
-        $('wholeAtlas').onclick = () => {
-            api.closeModal();
-            api.worldMap();
-        };
-    }
-    function archive() { window.DreamLibrary.open(api); }
     function stopVoice() {
         voiceToken++;
         if (voiceAudio) {
@@ -250,9 +235,9 @@ window.createDreamRemaster = function (api) {
         if(!valid){currentVoice.source='captions';return;}
         const token=voiceToken,audio=new Audio(entry.file);voiceAudio=audio;
         currentVoice.source=entry.source||'performance';
-        const gain=Number.isFinite(entry.gain)?Math.max(.25,Math.min(2,entry.gain)):1;
+        const gain=(Number.isFinite(entry.gain)?Math.max(.25,Math.min(2,entry.gain)):1)*(who==='lumen'?DREAM_SOUNDS.voiceLumen:1);
         currentVoice.gain=gain;
-        audio.volume=Math.min(1,api.settings.volume*2.8*(api.settings.voiceVolume??1)*gain);
+        audio.volume=Math.min(1,api.settings.volume*DREAM_SOUNDS.voice*(api.settings.voiceVolume??1)*gain);
         audio.onplaying=()=>{if(token===voiceToken)api.duck(true);};
         const finish=()=>{if(token===voiceToken){api.duck(false);voiceAudio=null;}};
         audio.onended=finish;
@@ -263,5 +248,5 @@ window.createDreamRemaster = function (api) {
         if (currentVoice)
             readVoice(currentVoice.key, currentVoice.index, currentVoice.who, currentVoice.text);
     }
-    return { voiceStatus: () => ({ enabled: api.settings.voice, line: currentVoice?.key, who: currentVoice?.who, source: currentVoice?.source, file: voiceAudio?.currentSrc || voiceAudio?.src || null, index: currentVoice?.index, playing: !!voiceAudio && !voiceAudio.paused, duration: voiceAudio && Number.isFinite(voiceAudio.duration) ? voiceAudio.duration : 0 }), initialize, climb, nearest, interact, update, routePoint, localMap, archive, readVoice, stopVoice, replay };
+    return { voiceStatus: () => ({ enabled: api.settings.voice, line: currentVoice?.key, who: currentVoice?.who, source: currentVoice?.source, file: voiceAudio?.currentSrc || voiceAudio?.src || null, index: currentVoice?.index, playing: !!voiceAudio && !voiceAudio.paused, duration: voiceAudio && Number.isFinite(voiceAudio.duration) ? voiceAudio.duration : 0 }), initialize, climb, onLift, nearest, interact, update, routePoint, readVoice, stopVoice, replay };
 };

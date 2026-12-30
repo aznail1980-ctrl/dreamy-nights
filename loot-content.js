@@ -2,7 +2,8 @@
 /* Grade, encounter level and drop probabilities share one source of truth. */
 (() => {
     const C = window.DREAM_CONTENT;
-    C.grades = { low: { name: '저급', color: '#97939f', symbol: '·', order: 0 }, common: { name: '일반', color: '#81bbaa', symbol: '◇', order: 1 }, rare: { name: '레어', color: '#b599e0', symbol: '✧', order: 2 }, unique: { name: '유니크', color: '#edbc66', symbol: '✦', order: 3 } };
+    // A better thing has more knots on its dream thread.
+    C.grades = { low: { name: '저급', color: '#c3cad6', knots: 1 }, common: { name: '일반', color: '#8fe6c6', knots: 2 }, rare: { name: '레어', color: '#cdb0ff', knots: 3 }, unique: { name: '유니크', color: '#ffd35e', knots: 4 } };
     const unique = new Set(['captainBadge', 'oldLetter', 'warehouseKey', 'oldJournal', 'starCrown', 'mailBag', 'lampPack', 'starTrail']);
     const rare = new Set(['stellarBaton', 'herbRibbon', 'windShoes', 'lanternCharm', 'lunch', 'seaGlass', 'roseBow', 'seaBeret', 'tideScarf', 'nightCape']);
     for (const [id, it] of Object.entries(C.items))
@@ -26,6 +27,8 @@
         const effect = Object.entries(stats).map(([k, v]) => statNames[k] + ' +' + (['speed', 'resonance'].includes(k) ? Math.round(v * 100) + '%' : v)).join(' · ') || '기본 정화 도구';
         C.items[id] = { name, icon, slot, grade, stats, lore, effect, type: 'equipment', rarity: C.grades[grade].name, dropOnly: true };
     }
+    // Badges, lanterns and ribbons that once shared one picture: each has its own (assets/item-<id>.webp).
+    for (const id of ['captainBadge', 'dawnBadge', 'tideBrooch', 'shellBadge', 'fadedBadge', 'moonLantern', 'firstLight', 'windKnot']) { C.items[id].icon = id; C.remaster?.icons.push(id); }
     C.lootBands = [
         { min: 1, max: 2, weights: { low: 45, common: 50, rare: 5, unique: 0 } },
         { min: 3, max: 4, weights: { low: 20, common: 60, rare: 18, unique: 2 } },

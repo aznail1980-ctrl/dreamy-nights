@@ -19,11 +19,6 @@
         node.classList.add('dream-game-button');
         node.innerHTML=`<span class="game-button-icon" aria-hidden="true">${svg(icon)}</span><span class="game-button-copy">${caption?`<small>${esc(caption)}</small>`:''}<b>${esc(label)}</b></span><span class="game-button-arrow" aria-hidden="true">${svg('continue')}</span>`;
     }
-    function title(saved){
-        document.getElementById('title').dataset.hasSave=String(saved);
-        button(document.getElementById('startButton'),saved?'새 순찰 시작':'첫 순찰 떠나기','star',saved?'새로운 꿈 지킴이':'나의 꿈 지킴이 선택');
-        button(document.getElementById('continueButton'),'모험 계속','star','기다리던 꿈길로');
-    }
     function sample(time,id,reaction=-100,reduced=false){
         if(reduced)return {frame:0,lean:0,breath:1,offset:0};
         const t=time+(id==='popo'?2.65:0),phase=t%17,manual=time-reaction;
@@ -51,60 +46,6 @@
         ctx.save();ctx.translate(w*.46+parallax,h-24);ctx.rotate(pose.lean);ctx.scale(1,pose.breath);
         ctx.drawImage(image,...b,(b[0]-pivot[0])*sc,(b[1]-pivot[1])*sc+pose.offset,b[2]*sc,b[3]*sc);ctx.restore();
     }
-    window.DREAM_LOBBY_UI={button,title,svg};
+    window.DREAM_LOBBY_UI={button,svg};
     window.DREAM_LOBBY_MOTION={sample,sampleChoice,draw};
-    window.createDreamLobby=function({stage,settings}){
-        const root=document.getElementById('title'),portraits={},reactions={ari:-100,popo:-100},choiceReactions={ari:-100,popo:-100},query=matchMedia('(prefers-reduced-motion: reduce)');
-        let harbor=null;
-        let elapsed=0,lastDraw=-1,paused=false,targetX=0,shift=0,lastReduced=null,selectionRoot=null,selection=[],lastSurface=null;
-        try{paused=localStorage.getItem('dreamy-nights-lobby-motion-v1')==='off';}catch{}
-        for(const id of ['ari','popo']){
-            const host=root.querySelector('[data-lobby-hero="'+id+'"]'),canvas=host.querySelector('canvas');
-            const record=portraits[id]={host,canvas,image:null,ready:false},im=new Image();
-            im.onload=()=>{record.image=im;record.ready=true;lastDraw=-1;};
-            im.onerror=()=>{record.failed=true;};im.src=DREAM_LOBBY_ART[id].file;
-            host.onclick=()=>{
-                reactions[id]=elapsed;lastDraw=-1;
-                root.querySelector('.character-note').textContent=id==='ari'?'아리 · 작은 빛도 놓치지 않을게. 함께 가자!':'포포 · 준비됐어! 오늘은 어떤 꿈을 만날까?';
-            };
-        }
-        button(document.getElementById('openingReplay'),'인트로 다시 보기','replay');
-        button(document.getElementById('titleHelp'),'조작 방법','help');
-        stage.addEventListener('dream-hero-choice',event=>{
-            const id=event.detail?.id;if(!Object.hasOwn(choiceReactions,id))return;
-            choiceReactions[id]=elapsed;lastDraw=-1;
-        });
-        const motion=document.getElementById('lobbyMotion');
-        motion.onclick=()=>{paused=!paused;try{localStorage.setItem('dreamy-nights-lobby-motion-v1',paused?'off':'on');}catch{}lastDraw=-1;};
-        root.addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;const b=root.getBoundingClientRect();targetX=Math.max(-1,Math.min(1,(e.clientX-b.left)/b.width*2-1));});
-        root.addEventListener('pointerleave',()=>targetX=0);
-        function update(dt,mode,modalKind){
-            if(mode==='title'&&!harbor&&root.querySelector('.harbor-scene-bg'))harbor=window.createDreamHarborStage(root.querySelector('.harbor-scene-bg'));
-            else if(mode!=='title'&&harbor){harbor.dispose();harbor=null;}
-            const reduced=paused||settings.reducedMotion||query.matches;
-            if(reduced!==lastReduced){
-                stage.classList.toggle('lobby-still',reduced);motion.setAttribute('aria-pressed',String(!reduced));motion.setAttribute('aria-label',reduced?'로비 움직임 켜기':'로비 움직임 멈추기');
-                motion.innerHTML=svg(reduced?'play':'pause')+'<span>모션 '+(reduced?'OFF':'ON')+'</span>';
-                motion.disabled=settings.reducedMotion||query.matches;motion.title=motion.disabled?'기기 또는 게임의 편안한 연출 설정이 켜져 있어요.':'캐릭터와 버튼의 움직임 켜기/끄기';lastReduced=reduced;lastDraw=-1;
-            }
-            if(document.hidden||!['title','opening'].includes(mode)&&!(mode==='modal'&&modalKind==='character'))return;
-            if(!reduced)elapsed+=Math.min(.05,Math.max(0,dt));
-            if(mode==='opening')return;
-            const surface=mode==='title'?root:document.getElementById('modalContent').firstElementChild;
-            if(surface!==lastSurface){lastSurface=surface;lastDraw=-1;}
-
-            if(lastDraw>=0&&(reduced||elapsed-lastDraw<1/30))return;
-            lastDraw=elapsed;shift+=(targetX*5-shift)*.12;
-            if(mode==='title')harbor?.draw(elapsed);
-            if(mode==='title')for(const [id,p]of Object.entries(portraits)){
-                if(!p.ready)continue;draw(p.canvas,p.image,id,sample(elapsed,id,reactions[id],reduced),reduced?0:shift);p.host.classList.add('motion-ready');
-            }
-            if(mode==='modal'&&modalKind==='character'){
-                const modal=document.getElementById('modalContent');
-                if(selectionRoot!==modal.firstElementChild){selectionRoot=modal.firstElementChild;selection=[...modal.querySelectorAll('[data-choice-canvas]')];const selected=modal.querySelector('.hero-choice.selected');if(selected)choiceReactions[selected.dataset.hero]=elapsed;}
-                for(const canvas of selection){const id=canvas.dataset.choiceCanvas,p=portraits[id];if(!p?.ready)continue;const selected=canvas.closest('.hero-choice').getAttribute('aria-pressed')==='true';draw(canvas,p.image,id,sampleChoice(elapsed,id,choiceReactions[id],reduced||!selected));canvas.parentElement.classList.add('motion-ready');}
-            }
-        }
-        return {update,inspect:()=>({ready:Object.fromEntries(Object.entries(portraits).map(([id,p])=>[id,p.ready])),paused:!!lastReduced,choiceFrames:Object.fromEntries(['ari','popo'].map(id=>[id,sampleChoice(elapsed,id,choiceReactions[id],!!lastReduced).frame])),frames:Object.fromEntries(['ari','popo'].map(id=>[id,sample(elapsed,id,reactions[id],!!lastReduced).frame]))})};
-    };
 })();

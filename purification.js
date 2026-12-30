@@ -9,10 +9,11 @@ window.DREAM_PURIFICATION = (() => {
  const duration=2.8,releaseAt=2.3,smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
  function begin(e){
   const id=e.variant||e.type,form=returns[id]||id;
+  const big=e.type==='boss'||!!window.DREAM_BOSS?.is(e),length=big?3.4:duration;
   const lines=[...(thanks[id]||[]),...common];let message=lines[greetingCount++%lines.length];if(message===lastGreeting)message=lines[greetingCount++%lines.length];lastGreeting=message;
-  e.purification={elapsed:0,duration,form:forms[form]?form:e.type,x:e.x,y:e.y,face:e.face||1,message};
-  e.fade=duration;e.knockV=0;e.airFall=false;e.fallVy=0;e.windup=0;e.action=null;e.hurt=0;e.stun=0;
-  return duration;
+  e.purification={elapsed:0,duration:length,big,form:forms[form]?form:e.type,x:e.x,y:e.y,face:e.face||1,message};
+  e.fade=length;e.knockV=0;e.airFall=false;e.fallVy=0;e.windup=0;e.action=null;e.hurt=0;e.stun=0;
+  return length;
  }
  function tick(e,dt){
   if(!e.dead||!(e.fade>0))return;
@@ -21,7 +22,7 @@ window.DREAM_PURIFICATION = (() => {
  }
  function pose(e,reduced=false){
   const p=e.purification;if(!p||!e.dead||e.fade<=0)return null;
-  const t=p.elapsed,release=smooth((t-releaseAt)/(duration-releaseAt)),reveal=smooth((t-.08)/.25);
+  const t=p.elapsed*duration/p.duration,release=smooth((t-releaseAt)/(duration-releaseAt)),reveal=smooth((t-.08)/.25);
   const spec=forms[p.form],frame=reduced?0:spec?.purified?[0,1,2,1,2,0][Math.min(5,Math.floor(Math.max(0,t-.3)/.34))]:Math.floor(t*5)%Math.min(2,spec?.frames?.length||1);
   return{form:p.form,frame,message:p.message,x:p.x,y:p.y,face:p.face,dark:1-smooth(t/.27),gentle:reveal*(1-release),halo:Math.sin(Math.PI*Math.min(1,t/.5))*.5+(1-release)*.12,
    rise:reduced?0:release*26+Math.sin(Math.PI*Math.max(0,Math.min(1,(t-1.45)/.45)))*8,bow:reduced?0:Math.sin(Math.PI*Math.max(0,Math.min(1,(t-.45)/.65)))*.055,release,elapsed:t};

@@ -30,10 +30,10 @@ window.DREAM_MOTION = {
     enemyFrame(e, reduced) {
         const id = e.variant || e.type;
         const walk = (e.motionSpeed || 0) > 2 ? Math.floor((e.walkPhase || 0) * 2) % 2 : 0;
-        if (id === 'boss') return e.hurt > 0 ? 5 : e.phase === 'warn' ? (['stomp','leap'].includes(e.zone?.kind) ? 4 : 2) : e.phase === 'release' ? (['stomp','leap'].includes(e.zone?.kind) ? 5 : 3) : e.poseRecovery > 0 ? 5 : walk;
+        if (id === 'boss') return e.phase === 'warn' ? (['stomp','leap'].includes(e.zone?.kind) ? 4 : 2) : e.phase === 'release' ? (['stomp','leap'].includes(e.zone?.kind) ? 5 : 3) : e.hurt > 0 || e.poseRecovery > 0 ? 5 : walk;
         if (['sand','crab','box'].includes(id)) return e.hurt > 0 || e.windup > 0 ? 2 : e.action === 'strike' ? 3 : walk;
+        if (e.windup > 0) return 'warn'; // the warning always reads, even while being hit
         if (e.hurt > 0) return 'hurt';
-        if (e.windup > 0) return 'warn';
         if (e.action === 'strike') return 'attack';
         if (id === 'tideBell') return e.action === 'recover' ? 3 : (e.motionSpeed || 0) > 2 ? walk : 2;
         if (id === 'windMoth' && !reduced) return Math.floor(e.elapsed * 4) % 2;

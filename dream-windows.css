@@ -1,0 +1,356 @@
+/* Full-screen windows (choose a keeper · character · skills) and the shared menu of every keeper window.
+   Drawn at 1440 x 810 on a computer. On a phone one px here is one px of the screen: --k turns it into stage units. */
+#dreamWindowArt{position:absolute;inset:0;width:100%;height:100%;display:block}
+#stage #modal[data-kind]{display:block;padding:0;background:#0b1730;backdrop-filter:none}
+#stage #modal.hidden[data-kind][data-kind]{display:none}
+#stage #modal[data-kind] .modal-card{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;overflow:hidden;animation:none;display:block;transform:none;overscroll-behavior:none;touch-action:pan-y}
+#stage #modal[data-kind] .modal-card:is(::before,::after){display:none}
+#stage #modal[data-kind] #modalContent{position:absolute;inset:0;width:100%;height:100%;max-height:none;margin:0;padding:0;overflow:hidden;background:none}
+#stage #modal[data-kind] #modalTitle{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0;padding:0;border:0;white-space:nowrap}
+/* menu and close: the same place in every window */
+#modal .kit-nav{position:absolute;z-index:3;left:var(--sx);top:calc(22px*var(--k));display:flex;gap:calc(6px*var(--k))}
+#modal.ph .kit-nav{top:calc(8px*var(--k) + var(--safe-top,0px)*.5);gap:calc(4px*var(--k))}
+#modal .kit-nav button{height:calc(52px*var(--k));padding:0 calc(22px*var(--k));border:0;transform:skewX(-12deg);background:#0b1730e0;color:#d9e2ec;font:400 calc(18px*var(--k)) "Apple SD Gothic Neo","Malgun Gothic",sans-serif;white-space:nowrap;cursor:pointer;transition:background .12s,scale .12s ease-out}
+#modal .kit-nav button>span{display:flex;gap:calc(8px*var(--k));align-items:center;justify-content:center;transform:skewX(12deg);font-family:inherit}
+#modal .kit-nav svg{width:calc(22px*var(--k));height:calc(22px*var(--k));fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#modal .kit-nav [aria-current]{background:#ffc75e;color:#2a1c08;font-weight:800}#modal .kit-nav button:hover:not([aria-current]){background:#1c3056}#modal .kit-nav button:active{scale:.96}
+#modal .kit-nav b{min-width:calc(22px*var(--k));padding:calc(1px*var(--k)) calc(7px*var(--k));border-radius:calc(12px*var(--k));background:#ffd98a;color:#2b2010;font-size:calc(15px*var(--k));text-align:center}#modal .kit-nav [aria-current] b{background:#2a1c08;color:#ffe3a0}
+#modal.ph .kit-nav button{height:calc(44px*var(--k));min-width:calc(46px*var(--k));padding:0 calc(13px*var(--k));font-size:calc(14px*var(--k))}#modal.ph .kit-nav svg{display:none}
+#modal.ph .kit-nav b{font-size:calc(12px*var(--k));min-width:calc(18px*var(--k));padding:0 calc(5px*var(--k))}
+#stage #modal[data-kind][data-kind] .modal-close{position:absolute;z-index:5;left:auto;right:calc(40px*var(--k));top:calc(22px*var(--k));width:calc(52px*var(--k));height:calc(52px*var(--k));margin:0;padding:0;border:0;border-bottom:calc(4px*var(--k)) solid #ffb64a;border-radius:0;clip-path:none;box-shadow:none;transform:skewX(-12deg);background:#0b1730e6;color:#fff3d6;font-size:0;transition:background .12s,scale .12s ease-out}
+#stage #modal.ph[data-kind][data-kind] .modal-close{right:var(--sx);top:calc(8px*var(--k) + var(--safe-top,0px)*.5);width:calc(46px*var(--k));height:calc(44px*var(--k))}
+#modal .modal-close::before{content:'';position:absolute;inset:0;margin:auto;width:calc(22px*var(--k));height:calc(22px*var(--k));transform:skewX(12deg);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff3d6' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M5 5l14 14M19 5 5 19'/%3E%3C/svg%3E") center/contain no-repeat}
+#modal .modal-close:hover{background:#1c3056!important}#modal .modal-close:active{scale:.96}
+#stage.keys #modal :is(.modal-close,.kit-nav button):focus-visible{outline:calc(3px*var(--k)) solid #fff4cb;outline-offset:calc(3px*var(--k))}
+/* the layer of words and buttons */
+.dw{position:absolute;left:0;top:0;transform:scale(var(--k));transform-origin:0 0;pointer-events:none;color:#fff3d6;font-family:"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:16px;line-height:1.3;text-align:left;word-break:keep-all}
+.dw *{box-sizing:border-box}
+#stage #modal .dw :is(h1,h2,p,div,small,b,em,figure){margin:0}#modal .dw h2{letter-spacing:-1px}
+#stage #modal .dw :is(p,small,b){color:inherit;font-size:inherit;line-height:inherit;letter-spacing:0}
+.dw>*{position:absolute}.dw :is(button,.story,.ask,.tray){pointer-events:auto}
+#stage #modal .dw button{font-family:inherit;font-size:inherit;line-height:inherit;color:inherit;background:none;border:0;border-radius:0;box-shadow:none;text-align:left;text-shadow:none;cursor:pointer;min-width:0;min-height:0;margin:0;padding:0;letter-spacing:0;opacity:1}#stage #modal .dw button:disabled{cursor:default}
+/* Where the keys are: only once keys move about (#stage.keys, game.js). A gold button glows along its own shape. */
+#stage:not(.keys) #modal :is(.dw :is(button,a,.story,summary,.pane),.modal-close,.kit-nav button):focus{outline:none}
+#stage.keys #modal .dw :is(button,.story,summary):focus-visible{outline:3px solid #fff4cb;outline-offset:3px}
+#stage.keys #modal .dw .gold.gold:focus-visible{outline:none;filter:drop-shadow(0 0 3px #fff4cb) drop-shadow(0 0 6px #fff4cb) drop-shadow(0 5px 0 #5d4022)}
+@keyframes dw-up{from{opacity:0;translate:0 14px}}
+.dw.in>*{animation:dw-up .34s cubic-bezier(.22,1,.36,1) backwards;animation-delay:calc(var(--i,0)*45ms)}
+#stage #modal .dw .jua,#stage #modal .dw h1,#stage #modal .dw h2{font-family:DreamJua,sans-serif;font-weight:400}
+#stage #modal .dw .sh{text-shadow:0 0 4px #04101f,0 2px 12px #04101f}
+#stage #modal .dw .num{font-variant-numeric:tabular-nums}
+#stage #modal .dw .press{transition:filter .12s ease-out,translate .12s ease-out,scale .12s ease-out}
+#stage #modal .dw .press:active{scale:.96}#stage #modal button.is-touch-pressed{filter:brightness(1.22)}
+#stage #modal .dw svg.g{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#stage #modal .dw .ic{display:block;background:url('assets/skill-icons-v437.webp');background-size:600% 300%}
+#stage #modal .dw .pill{height:46px;padding:0 20px;transform:skewX(-12deg);background:#24407c;box-shadow:inset 0 0 0 1.5px #7d93bd;font-size:16px;color:#fff3d6;white-space:nowrap}
+#stage #modal .dw .pill>span{display:inline-flex;gap:8px;align-items:center;height:100%;transform:skewX(12deg)}
+#stage #modal .dw .pill[aria-pressed=true]{background:#fff3d6;box-shadow:none;color:#14233f;font-weight:700}
+#stage #modal .dw .pill:hover:not([aria-pressed=true],:disabled){background:#30529a}
+#stage #modal .dw .pill:disabled{background:#0b1730b0;box-shadow:none;color:#9fb0c6}
+/* how it is now: words, not a button */
+#stage #modal .dw .isnow{display:flex;align-items:center;gap:8px;min-height:46px;margin:0 10px;font-size:18px;color:#ffe3a0;text-shadow:0 0 4px #04101f,0 2px 12px #04101f}#stage #modal .dw .isnow svg.g{stroke-width:2.6}#stage #modal .dw.ph .isnow{min-height:44px;margin:0 6px;font-size:14px;gap:5px}#stage #modal .dw.ph .isnow svg.g{width:17px;height:17px}
+#stage #modal .dw .gold{display:grid;place-items:center;background:url('assets/dream-button.svg') center/100% 100% no-repeat;filter:drop-shadow(0 5px 0 #5d4022) drop-shadow(0 10px 14px #00122699);color:#382b1e;font:400 30px DreamJua,sans-serif;width:392px;height:92px;text-align:center}
+#stage #modal .dw .gold:hover:not(:disabled){filter:drop-shadow(0 7px 0 #5d4022) drop-shadow(0 14px 18px #00122699) brightness(1.07)}
+#stage #modal .dw .gold:disabled{background:linear-gradient(102deg,#8fa0b8 9px,#0b1730f2 9px);filter:none;color:#d5dee9;clip-path:polygon(16px 0,100% 0,calc(100% - 16px) 100%,0 100%)}
+#stage #modal .dw .row0{display:flex;gap:6px;align-items:center}
+#stage #modal .dw .nm{font-size:50px;line-height:1.1;color:#fff6e0;text-shadow:0 4px 0 #1a0f2c,0 0 18px #04101f}
+#stage #modal .dw .nm small{font-size:28px;color:#ffd35e}
+#stage #modal .dw .big{font-size:132px;line-height:.95;color:#fff6e0;text-shadow:0 6px 0 #1a0f2c,0 0 26px #1a0f2c99}
+#stage #modal .dw .big.s{font-size:88px;transform:rotate(-3deg);transform-origin:0 100%;margin:26px 0 20px;white-space:nowrap}
+#stage #modal .dw .big.long{font-size:66px;margin-top:44px}
+#stage #modal .dw .gold1{font-size:18px;margin:10px 0 4px;color:#ffe3a0}
+#stage #modal .dw .quote{font-size:23px;line-height:1.4}
+#stage #modal .dw .other .pill{position:absolute}
+#stage #modal .dw .story,#stage #modal .dw .ask{background:#0b1730;border-top:6px solid #ffb64a;color:#f5ecd8;font-size:17px;line-height:1.7}
+#stage #modal .dw .story{left:64px;top:96px;width:520px;bottom:60px;padding:26px 30px;overflow:auto}
+#stage #modal .dw .story h2,#stage #modal .dw .ask h2{font-size:28px;color:#ffe3a0;margin-bottom:8px}
+#stage #modal .dw .story p{margin-bottom:12px}
+#stage #modal .dw .sm{color:#cfd9e6;font-size:15px}
+#stage #modal .dw .story summary{cursor:pointer;min-height:44px;padding:8px 0;color:#ffe3a0}
+#stage #modal .dw .ask{left:50%;top:50%;width:620px;margin-left:-310px;translate:0 -50%;padding:28px 32px;box-shadow:0 0 0 2000px #050a1cb8}
+#stage #modal .dw .ask .row0{margin-top:20px;gap:16px}
+#stage #modal .dw .ask .gold{width:300px;height:74px;font-size:25px}
+#stage #modal .dw .life{display:flex;gap:8px;align-items:center;font-size:18px;margin-top:10px}
+#stage #modal .dw .life b{font-size:22px;color:#ffe3a0}
+#stage #modal .dw .lifebar{width:120px;height:12px;background:#0b1730;box-shadow:0 0 0 1.5px #8fa6cf;transform:skewX(-12deg);overflow:hidden}
+#stage #modal .dw .lifebar i{display:block;height:100%;background:linear-gradient(#ffb199,#f0695f)}
+#stage #modal .dw .medal{border-radius:50%;background:radial-gradient(circle at 38% 30%,#2b4a66,#0d2138 72%);border:3px solid #e2bf78;box-shadow:inset 0 0 0 4px #0b1c30,inset 0 0 0 5px #e2bf7877,0 8px 18px #020a16b0;display:grid;place-items:center}
+#stage #modal .dw .medal .item-art{width:112%;height:112%;object-fit:contain;filter:drop-shadow(0 5px 6px #020a1699);transition:scale .2s cubic-bezier(.34,1.56,.64,1)}
+#stage #modal .dw .medal:hover .item-art{scale:1.1}
+#stage #modal .dw .medal.none{border-style:dashed;border-color:#c9b584aa;box-shadow:none;background:#0b1c30b0;color:#e2d3a8}
+#stage #modal .dw .medal.on{border:3px solid #fff3cf;box-shadow:inset 0 0 0 4px #0b1c30,0 0 0 5px #ffd98a55,0 0 34px #ffcf6acc}
+#stage #modal .dw .gear{transform:translate(-50%,-50%)}
+#stage #modal .dw .gl{font-size:15px;line-height:1.35;color:#dbe4ec;transform:translateY(-50%)}
+#stage #modal .dw .gl b{display:block;font-size:18px;color:#fff3d6}
+#stage #modal .dw .gl.l{text-align:right}
+#stage #modal .dw .abil h2{font-size:24px;color:#fff6e0;display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;text-shadow:0 2px 10px #04101f}
+#stage #modal .dw .abil h2 b{font:700 17px "Apple SD Gothic Neo",sans-serif;color:#ffd35e}
+#stage #modal .dw .ab{display:flex;align-items:center;height:58px;margin-bottom:5px;padding:0 10px 0 20px;background:linear-gradient(90deg,#101f42f0,#1a3265d0);transform:skewX(-12deg)}
+#stage #modal .dw .ab>*{transform:skewX(12deg)}
+#stage #modal .dw .ab p{flex:1;font-size:18px;display:flex;flex-wrap:wrap;align-items:center;gap:0 12px}
+#stage #modal .dw .ab em{font-style:normal;color:#ffd35e}
+#stage #modal .dw .ab small{width:100%;font-size:14px;color:#cfe0f2}
+#stage #modal .dw .pips{display:flex;gap:4px}
+#stage #modal .dw .pips i{width:16px;height:12px;background:#0b1730;box-shadow:0 0 0 1.5px #8fa6cf;transform:skewX(-12deg)}
+#stage #modal .dw .pips i.f{background:#ffc75e;box-shadow:0 0 8px #ffb64a}
+#stage #modal .dw .plus{width:48px;height:44px;display:grid;place-items:center;background:radial-gradient(circle at 40% 30%,#ffe9b0,#d9a94f);color:#33260f;font:700 26px/1 sans-serif}
+#stage #modal .dw .plus:disabled{background:#26395c;color:#b4c2d6;font-size:16px}
+#stage #modal .dw .link{height:44px;padding:0 6px;font-size:16px;text-decoration:underline;text-underline-offset:4px;text-shadow:0 1px 8px #04101f}
+#stage #modal .dw .link:disabled{color:#a9b7c8;text-decoration:none}
+#stage #modal .dw .tray{display:flex;gap:8px;padding:14px 16px;overflow-x:auto;justify-content:safe center;scrollbar-width:none;touch-action:pan-x;overscroll-behavior:contain}
+#stage #modal .dw .tray>*{flex:none}
+#stage #modal .dw .tray p{padding:16px 24px;background:#0b1730f0;font-size:16px;white-space:nowrap}
+#stage #modal .dw .tray .c{height:84px;transform:skewX(-12deg);background:#13264df2;padding:0 20px 0 6px}
+#stage #modal .dw .tray .c>span{display:flex;gap:6px;align-items:center;transform:skewX(12deg)}
+#stage #modal .dw .tray .item-art{width:84px;height:84px;margin:-8px 0;filter:drop-shadow(0 5px 6px #04081899)}
+#stage #modal .dw .tray b{display:block;font:400 19px DreamJua,sans-serif;white-space:nowrap}
+#stage #modal .dw .tray small{font-size:14px;color:#cfe0f2;white-space:nowrap}
+#stage #modal .dw .tray .on{background:linear-gradient(90deg,#ffb64a,#ffe0a0);color:#2a1c08}
+#stage #modal .dw .tray .on small{color:#5a3a0c;font-weight:700}
+#stage #modal .dw .way{font-size:24px}
+#stage #modal .dw .desc{font-size:20px;line-height:1.5;max-width:400px;margin-bottom:18px}
+#stage #modal .dw .stat{display:flex;gap:34px;text-shadow:0 1px 8px #04101f}
+#stage #modal .dw .stat div{font-size:16px}
+#stage #modal .dw .stat b{display:block;font:400 54px/1 DreamJua,sans-serif;color:#ffd35e;text-shadow:0 3px 0 #4a2a10}
+#stage #modal .dw .safe{font-size:16px;line-height:1.5;text-align:right}
+#stage #modal .dw .tiles{display:flex;gap:9px;justify-content:center;align-items:flex-end}
+#stage #modal .dw .tile{position:relative;height:150px;width:114px;transform:skewX(-12deg);overflow:hidden;background:#0b1730;transition:transform .24s cubic-bezier(.34,1.56,.64,1);border-bottom:6px solid var(--c)}
+#stage #modal .dw .tile .ic{position:absolute;left:50%;top:44%;width:186px;height:186px;margin:-93px;transform:skewX(12deg)}
+#stage #modal .dw .tile .t{position:absolute;left:0;right:0;bottom:0;padding:26px 6px 8px;background:linear-gradient(transparent,#060d1ef5 46%);font-size:14px;text-align:center}
+#stage #modal .dw .tile .t>*{display:block;transform:skewX(12deg)}
+#stage #modal .dw .tile small{font-size:13px}
+#stage #modal .dw .tile.lock .ic{filter:grayscale(.8) brightness(.45)}
+#stage #modal .dw .tile.lock{border-color:#64748b}
+#stage #modal .dw .tile.can small{color:#ffd98a;font-weight:800}
+#stage #modal .dw .tile:hover{transform:translateY(-8px) skewX(-12deg)}
+#stage #modal .dw .tile.sel{transform:translateY(-26px) scale(1.12) skewX(-12deg);margin-inline:10px;box-shadow:0 0 0 4px #fff6d6,0 16px 34px #020818c0;z-index:2}
+#stage #modal .dw .act{display:flex;align-items:center;gap:22px}
+#stage #modal .dw .act .gold{width:330px;height:80px;font-size:26px}
+#stage #modal .dw .act p{font-size:17px;line-height:1.45;max-width:320px;padding:8px 16px;background:#0b1730d0}
+#stage #modal .dw .story>.pill{position:sticky;bottom:0;display:block;width:100%;transform:none;background:#24407a;text-align:center;box-shadow:0 0 0 30px #0b1730;clip-path:inset(-10px -30px -30px -30px)}
+#stage #modal .dw .story>.pill>span{transform:none}
+#stage #modal .dw .pt{display:block;color:#ffd35e;font-weight:700}
+#stage #modal .dw.ph .pill{min-width:46px}
+#stage #modal .dw.ph .pill>span{justify-content:center}
+#stage #modal .dw.ph .pill{height:44px;padding:0 13px;font-size:13px}
+#stage #modal .dw.ph .pill svg{width:17px;height:17px}
+#stage #modal .dw.ph .gold{width:236px;height:56px;font-size:20px}
+#stage #modal .dw.ph .row0{gap:4px}
+#stage #modal .dw.ph .nm{font-size:27px}
+#stage #modal .dw.ph .nm small{font-size:16px}
+#stage #modal .dw.ph .big{font-size:62px;text-shadow:0 3px 0 #1a0f2c,0 0 18px #1a0f2c}
+#stage #modal .dw.ph .big.s{font-size:38px;margin:8px 0 6px}
+#stage #modal .dw.ph .big.long{font-size:28px;margin-top:16px}
+#stage #modal .dw.ph .gold1{font-size:12px;margin:4px 0 2px}
+#stage #modal .dw.ph .quote{font-size:15px}
+#stage #modal .dw.ph .story{left:var(--sx);top:8px;bottom:8px;width:440px;padding:14px 20px;font-size:14px;line-height:1.6}
+#stage #modal .dw.ph .story h2,#stage #modal .dw.ph .ask h2{font-size:20px}
+#stage #modal .dw.ph .sm{font-size:12px}
+#stage #modal .dw.ph .ask{width:480px;margin-left:-240px;padding:16px 22px;font-size:14px;line-height:1.55}
+#stage #modal .dw.ph .ask .row0{margin-top:10px}
+#stage #modal .dw.ph .ask .gold{width:210px;height:50px;font-size:18px}
+#stage #modal .dw.ph .life{font-size:12px;margin-top:3px;gap:5px}
+#stage #modal .dw.ph .life svg{width:14px;height:14px}
+#stage #modal .dw.ph .life b{font-size:14px}
+#stage #modal .dw.ph .lifebar{width:44px;height:8px}
+#stage #modal .dw.ph .medal{border-width:2px;box-shadow:0 3px 8px #020a16b0}
+#stage #modal .dw.ph .medal.on{box-shadow:0 0 0 3px #ffd98a77,0 0 16px #ffcf6a}
+#stage #modal .dw.ph .gl{font-size:12px;line-height:1.25}
+#stage #modal .dw.ph .gl b{font-size:12px}
+#stage #modal .dw.ph .abil h2{font-size:14px;margin-bottom:5px}
+#stage #modal .dw.ph .abil h2 b{font-size:12px}
+#stage #modal .dw.ph .ab{height:52px;margin-bottom:4px;padding:0 5px 0 12px}
+#stage #modal .dw.ph .ab p{font-size:13px;gap:4px}
+#stage #modal .dw.ph .pips{width:100%;gap:3px}
+#stage #modal .dw.ph .pips i{width:12px;height:7px}
+#stage #modal .dw.ph .plus{width:44px;height:44px;font-size:20px}
+#stage #modal .dw.ph .plus:disabled{font-size:13px}
+#stage #modal .dw.ph .link{font-size:12px}
+#stage #modal .dw.ph .tray{gap:6px;padding:6px 8px;justify-content:flex-start}
+#stage #modal .dw.ph .tray .c{height:56px;padding:0 12px 0 2px}
+#stage #modal .dw.ph .tray .item-art{width:52px;height:52px;margin:0}
+#stage #modal .dw.ph .tray b{font-size:14px}
+#stage #modal .dw.ph .tray small{font-size:12px}
+#stage #modal .dw.ph .tray p{padding:12px 16px;font-size:13px}
+#stage #modal .dw.ph .way{font-size:14px}
+#stage #modal .dw.ph .desc{font-size:13px;max-width:250px;margin-bottom:3px}
+#stage #modal .dw.ph .stat{gap:18px}
+#stage #modal .dw.ph .stat div{font-size:12px}
+#stage #modal .dw.ph .ab small{font-size:12px;width:auto}
+#stage #modal .dw.ph .stat b{font-size:24px;text-shadow:0 2px 0 #4a2a10}
+#stage #modal .dw.ph .safe{font-size:12px}
+#stage #modal .dw.ph .tiles{gap:5px}
+#stage #modal .dw.ph .tile{width:72px;height:74px;border-bottom-width:4px}
+#stage #modal .dw.ph .tile .ic{width:104px;height:104px;margin:-52px;top:38%}
+#stage #modal .dw.ph .tile .t{padding:12px 0 3px}
+#stage #modal .dw.ph .tile small{font-size:12px;white-space:nowrap}
+#stage #modal .dw.ph .tile.sel{transform:translateY(-9px) scale(1.06) skewX(-12deg);margin-inline:4px;box-shadow:0 0 0 3px #fff6d6}
+#stage #modal .dw.ph .act{flex-direction:column;align-items:flex-start;gap:3px}
+#stage #modal .dw.ph .act .gold{width:196px;height:48px;font-size:17px}
+#stage #modal .dw.ph .act p{order:-1;font-size:12px;max-width:none;white-space:nowrap;padding:2px 9px}
+#stage #modal .dw.ph .pt{display:inline;margin-right:8px}
+#stage #modal .dw .burst{font-size:16px;margin-top:22px}#stage #modal .dw .burst b{color:#ffe3a0;margin-right:6px}
+#stage #modal .dw.ph .burst{font-size:12px;margin-top:4px}
+#stage #modal .dw .side{padding:0}
+#stage #modal .dw .side .pill{position:absolute;display:block}
+#stage #modal .dw .worn{width:170px;height:184px;transform:skewX(-12deg);overflow:hidden;background:#13264df2;border-bottom:4px solid #ffb64a}
+#stage #modal .dw .worn canvas{position:absolute;left:-25px;top:-52px;width:220px;height:238px;max-width:none;transform:skewX(12deg)}
+#stage #modal .dw .worn figcaption{position:absolute;left:0;right:0;bottom:4px;transform:skewX(12deg);font-size:13px;text-align:center;text-shadow:0 0 4px #04101f,0 0 6px #04101f}
+#stage #modal .dw.ph .worn{width:88px;height:84px;border-bottom-width:3px}
+#stage #modal .dw.ph .worn canvas{left:-9px;width:106px;height:115px;top:-32px}
+#stage #modal .dw.ph .worn figcaption{font-size:12px;bottom:1px}
+#stage #modal .dw.slim .gl i{display:none}
+#stage #modal .dw .gl i{font-style:normal}
+#stage #modal .dw .sr{width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(prefers-reduced-motion:reduce){.dw *,.dw>*,#modal .kit-nav button{animation:none!important;transition:none!important}}
+#stage #modal .dw.ph .stat div{display:flex;gap:6px;align-items:baseline}
+#stage #modal .dw .medal svg.item-art{width:86%;height:86%}
+#stage #modal .dw .safe{padding:6px 12px;background:#0b1730d9}
+/* closing: half the time of opening, back the way it came. The night underneath already runs. */
+@keyframes dw-gone{to{opacity:0}}@keyframes dw-down{to{translate:0 14px}}@keyframes dw-toleft{to{translate:-60px 0}}@keyframes dw-toright{to{translate:60px 0}}
+#stage #modal#modal.closing{pointer-events:none;animation:dw-gone .18s cubic-bezier(.4,0,1,1) forwards}
+#stage #modal#modal.closing :is(.dw>*,.kit-nav,.modal-close){animation:dw-down .18s cubic-bezier(.4,0,1,1) forwards;animation-delay:0s}
+#stage #modal#modal.closing .dw>.l{animation-name:dw-toleft}#stage #modal#modal.closing .dw>:is(.r,.pane){animation-name:dw-toright}
+@keyframes dw-right{from{opacity:0;translate:60px 0}}@keyframes dw-left{from{opacity:0;translate:-60px 0}}
+.dw.in>.l{animation-name:dw-left}.dw.in>.r,.dw>.now{animation:dw-right .34s cubic-bezier(.22,1,.36,1) backwards}
+#stage #modal .dw a.press{pointer-events:auto;text-decoration:none;cursor:pointer}
+#stage.large-text #modal .dw .read{font-size:1.2em}#stage.large-text #modal .dw .q .desc{font-size:24px}#stage.large-text #modal .dw .q .now{font-size:20px}#stage.large-text #modal .dw.ph .q .desc{font-size:16px}#stage.large-text #modal .dw.ph .q .now{font-size:14px}
+/* rest */
+#stage #modal .dw .ptitle{left:78px;top:112px}#stage #modal .dw .ptitle h1{font-size:50px;line-height:1.2;color:#fff6e0;text-shadow:0 4px 0 #1a0f2c;white-space:nowrap}#stage #modal .dw .ptitle p{font-size:17px;color:#d9e2ec;margin-top:6px}
+#stage #modal .dw .menu{left:64px;top:228px;display:grid;gap:9px}
+#stage #modal .dw .menu button{width:404px;height:62px;transform:skewX(-12deg);padding:0 26px;color:#fff3d6;font:400 27px DreamJua,sans-serif;background:linear-gradient(90deg,#2b4a86,#1d3a72);transition:translate .2s cubic-bezier(.22,1,.36,1),filter .15s,scale .12s ease-out}
+#stage #modal .dw .menu button>span{display:flex;gap:16px;align-items:center;transform:skewX(12deg)}#stage #modal .dw .menu svg.g{width:26px;height:26px}
+#stage #modal .dw .menu button:hover:not(:disabled){translate:14px 0;filter:brightness(1.18)}
+#stage #modal .dw .menu button.on{background:linear-gradient(90deg,#ffc75e,#ffe0a0);color:#2a1c08;translate:14px 0}
+#stage #modal .dw .menu button:disabled{color:#b4c2d6;background:#182c56}
+#stage #modal .dw .menu small{font:500 15px "Apple SD Gothic Neo","Malgun Gothic",sans-serif;margin-left:auto;white-space:nowrap}
+#stage #modal .dw .menu .go{height:80px;width:430px;background:linear-gradient(90deg,#ffb64a,#ffe29a);color:#2a1c08;font-size:34px}
+#stage #modal .dw .nums{display:flex;gap:44px;text-shadow:0 1px 8px #04101f}#stage #modal .dw .nums div{font-size:16px;color:#fff3d6}#stage #modal .dw .nums b{display:block;font:400 54px/1 DreamJua,sans-serif;color:#ffd35e;text-shadow:0 3px 0 #4a2a10}#stage #modal .dw .nums i{font-style:normal;font-size:28px;color:#ffe9b8}
+#stage #modal .dw .pane{left:640px;right:64px;top:112px;bottom:32px;overflow:auto;pointer-events:auto;scrollbar-width:thin;scrollbar-color:#ffc75e88 transparent;padding:0 26px 20px 22px;margin:0;touch-action:pan-y}
+#stage #modal .dw .pane:focus-visible{outline:2px solid #fff4cb88;outline-offset:6px}
+#stage #modal .dw .pane h2{font-size:34px;line-height:1.2;color:#fff6e0;margin-bottom:14px;text-shadow:0 3px 0 #1a0f2c}#stage #modal .dw .pane h3{font:400 22px/1.3 DreamJua,sans-serif;color:#ffd98a;margin:0 0 8px;letter-spacing:0}#stage #modal .dw .pane *+h3{margin-top:20px}
+#stage #modal .dw .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 28px}
+#stage #modal .dw .set{display:flex;align-items:center;gap:12px;min-height:62px;padding:0 20px;transform:skewX(-12deg);background:linear-gradient(90deg,#101f42f2,#1a3265d8);margin-bottom:8px;cursor:pointer;border:0;color:inherit}#stage #modal .dw .set>*{transform:skewX(12deg)}
+#stage #modal .dw .set p{flex:1;font-size:18px;white-space:nowrap}#stage #modal .dw .set small{display:block;font-size:14px;color:#cfe0f2}#stage #modal .dw .set output{width:34px;text-align:right;font-size:17px;color:#ffe3a0}
+#stage #modal .dw input{pointer-events:auto;min-width:0;min-height:0;margin:0;padding:0;border:0}
+#stage #modal .dw input[type=range]{appearance:none;-webkit-appearance:none;width:148px;height:44px;background:none;cursor:pointer;touch-action:none}
+#stage #modal .dw input[type=range]::-webkit-slider-runnable-track{height:12px;background:linear-gradient(90deg,#ffc75e var(--v),#0b1730 var(--v));box-shadow:0 0 0 1.5px #8fa6cf;transform:skewX(-12deg);border-radius:0}
+#stage #modal .dw input[type=range]::-moz-range-track{height:12px;background:linear-gradient(90deg,#ffc75e var(--v),#0b1730 var(--v));box-shadow:0 0 0 1.5px #8fa6cf;transform:skewX(-12deg)}
+#stage #modal .dw input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:30px;margin-top:-9px;background:#fff6e0;box-shadow:0 0 0 2px #7a4a08,0 0 14px #ffcf6a;border-radius:0;border:0}
+#stage #modal .dw input[type=range]::-moz-range-thumb{width:20px;height:30px;background:#fff6e0;box-shadow:0 0 0 2px #7a4a08,0 0 14px #ffcf6a;border-radius:0;border:0}
+#stage #modal .dw input.sw{appearance:none;-webkit-appearance:none;width:84px;height:44px;flex:none;position:relative;background:none;cursor:pointer;border-radius:0}
+#stage #modal .dw .sw::before{content:'';position:absolute;left:0;right:0;top:7px;height:30px;background:#0b1730;box-shadow:0 0 0 1.5px #8fa6cf;transform:skewX(-12deg)}
+#stage #modal .dw .sw::after{content:'';position:absolute;left:5px;top:10px;width:32px;height:24px;background:#9fb0c6;transform:skewX(-12deg);transition:left .2s cubic-bezier(.34,1.56,.64,1);clip-path:none;border:0}
+#stage #modal .dw .sw:checked::before{background:#ffc75e;box-shadow:0 0 14px #ffb64a}#stage #modal .dw .sw:checked::after{left:48px;background:#fff6e0;box-shadow:0 0 0 2px #7a4a08}
+#stage #modal .dw input:focus-visible{outline:3px solid #fff4cb;outline-offset:3px}
+#stage #modal .dw :is(.quality,.more){margin:0 0 16px 8px;flex-wrap:wrap}
+#stage #modal .dw a.pill{display:inline-block}
+#stage #modal .dw .keys{display:grid;gap:7px}#stage #modal .dw .keys div{display:flex;align-items:center;gap:14px;font-size:18px;min-height:40px}#stage #modal .dw .keys span{flex:0 0 128px;display:flex;gap:5px;align-items:center}
+#stage #modal .dw .keys kbd{min-width:38px;padding:10px 9px;font:600 16px/1 "Apple SD Gothic Neo","Malgun Gothic",sans-serif;text-align:center;background:linear-gradient(#fff6e0,#e9d5a4);color:#33260f;box-shadow:0 4px 0 #8a6a35;border-radius:7px;border:0;margin:0}
+#stage #modal .dw .tips{margin-top:20px}#stage #modal .dw .tips p{font-size:17px;line-height:1.65;color:#e8eef6;margin-bottom:10px}#stage #modal .dw .tips b{color:#ffe3a0;margin-right:4px}
+#stage #modal .dw .films{display:flex;gap:12px;margin-top:8px;padding-left:36px}
+#stage #modal .dw .film{position:relative;width:150px;height:410px;transform:skewX(-12deg);overflow:hidden;background:#0b1730;border-bottom:6px solid #ffc75e;transition:translate .24s cubic-bezier(.34,1.56,.64,1);flex:none}
+#stage #modal .dw .film:hover:not(:disabled){translate:0 -10px}#stage #modal .dw .film i{position:absolute;inset:0 -70px;transform:skewX(12deg);background-size:cover;background-position:center}
+#stage #modal .dw .film span{position:absolute;inset:auto 0 0 0;padding:60px 16px 14px;background:linear-gradient(transparent,#060d1ef7 50%)}#stage #modal .dw .film span>*{display:block;transform:skewX(12deg)}
+#stage #modal .dw .film b{font:400 21px/1.25 DreamJua,sans-serif;color:#fff3d6}#stage #modal .dw .film small{font:500 14px/1.35 "Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#ffe3a0;margin-top:2px}#stage #modal .dw .film:disabled{border-color:#64748b}#stage #modal .dw .film:disabled i{filter:grayscale(.9) brightness(.35)}
+#stage #modal .dw.ph .ptitle{left:calc(var(--sx) + 8px);top:12px}#stage #modal .dw.ph .ptitle h1{font-size:25px;text-shadow:0 2px 0 #1a0f2c}#stage #modal .dw.ph .ptitle p{display:none}
+#stage #modal .dw.ph .menu{left:var(--sx);top:52px;gap:5px}#stage #modal .dw.ph .menu button{width:226px;height:44px;font-size:17px;padding:0 14px}#stage #modal .dw.ph .menu button>span{gap:10px}#stage #modal .dw.ph .menu svg.g{width:19px;height:19px}
+#stage #modal .dw.ph .menu .go{height:52px;width:240px;font-size:21px}#stage #modal .dw.ph .menu small{font-size:12px}
+#stage #modal .dw.ph .nums{gap:20px}#stage #modal .dw.ph .nums div{font-size:12px}#stage #modal .dw.ph .nums b{font-size:28px;text-shadow:0 2px 0 #4a2a10}#stage #modal .dw.ph .nums i{font-size:16px}
+#stage #modal .dw.ph .pane{left:calc(var(--sx) + 288px);right:var(--sx);top:58px;bottom:10px;padding:0 8px 8px 8px}#stage #modal .dw.ph .pane h2{display:none}#stage #modal .dw.ph .pane h3{font-size:15px;margin:0 0 4px}#stage #modal .dw.ph .pane *+h3{margin-top:8px}#stage #modal .dw.ph .two{gap:4px 22px}
+#stage #modal .dw.ph .set{min-height:44px;height:44px;padding:0 10px;gap:6px;margin-bottom:3px}#stage #modal .dw.ph .set p{font-size:13px}#stage #modal .dw.ph .set :is(small,output){display:none}#stage #modal .dw.ph input[type=range]{width:96px}
+#stage #modal .dw.ph input.sw{width:56px}#stage #modal .dw.ph .sw::before{top:10px;height:24px}#stage #modal .dw.ph .sw::after{width:22px;height:18px;top:13px;left:4px}#stage #modal .dw.ph .sw:checked::after{left:31px}
+#stage #modal .dw.ph .keys{gap:4px}#stage #modal .dw.ph .keys div{font-size:13px;min-height:30px;gap:8px}#stage #modal .dw.ph .keys span{flex-basis:52px}#stage #modal .dw.ph .keys kbd{background:none;box-shadow:none;padding:0;min-width:0;font:400 15px/1.2 DreamJua,sans-serif;color:#ffe3a0;text-align:left}
+#stage #modal .dw.ph .tips{margin-top:10px}#stage #modal .dw.ph .tips p{font-size:13px;line-height:1.55;margin-bottom:6px}
+#stage #modal .dw.ph .films{gap:9px;margin:0;padding:0 0 0 22px}#stage #modal .dw.ph .film{width:102px;height:226px;border-bottom-width:4px}#stage #modal .dw.ph .film b{font-size:14px}#stage #modal .dw.ph .film small{font-size:12px}#stage #modal .dw.ph .film span{padding:40px 8px 8px}
+/* map */
+#stage #modal .dw .pin{transition:opacity .18s;width:52px;height:52px;translate:-50% -50%;display:grid;place-items:center;z-index:1}
+#stage #modal .dw .pin .d{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 38% 30%,#fff3c4,#ffc75e 60%,#c98a2c);color:#3a2608;box-shadow:0 0 0 3px #14233f,0 0 22px #ffcf6acc;transition:scale .2s cubic-bezier(.34,1.56,.64,1)}
+#stage #modal .dw .pin:hover .d{scale:1.12}
+#stage #modal .dw .pin b{position:absolute;top:50px;left:50%;translate:-50% 0;white-space:nowrap;font:400 20px DreamJua,sans-serif;color:#fff6e0;paint-order:stroke;-webkit-text-stroke:5px #0b1730;pointer-events:none}
+#stage #modal .dw .pin.dark .d{background:#22355c;color:#cbd8ec;box-shadow:0 0 0 3px #0b1730,0 0 0 4.5px #8fa6cf88}
+#stage #modal .dw .pin.dark b{color:#cdd9ec}
+#stage #modal .dw .pin.sel .d{box-shadow:0 0 0 3px #14233f,0 0 0 7px #fff6d6,0 0 34px #ffcf6a}
+#stage #modal .dw .pin.sel{z-index:3}
+#stage #modal .dw .pin.sel b{color:#ffe08a}
+#stage #modal .dw .pin.me{z-index:4;width:84px;height:84px}
+#stage #modal .dw .pin.me canvas{width:84px;height:84px;border-radius:50%;border:4px solid #ffd35e;box-shadow:0 0 0 3px #14233f,0 8px 20px #020a16cc}
+#stage #modal .dw .pin.me b{top:88px;font-size:23px}
+#stage #modal .dw .pin.goal .d{width:52px;height:52px;background:radial-gradient(circle at 40% 30%,#fffbe2,#ffd35e 55%,#f0a030)}
+#stage #modal .dw .pin.goal svg{width:32px;height:32px;fill:#7a4a08;stroke:none}
+#stage #modal .dw .pin.goal b{top:56px;font-size:23px;color:#ffe08a}
+#stage #modal .dw .card{right:0;top:96px;bottom:0;width:476px;display:flex;flex-direction:column}
+#stage #modal .dw .card .bgp{position:absolute;inset:-96px 0 0 0;background:linear-gradient(#101f42f7,#0b1730fa);clip-path:polygon(171px 0,100% 0,100% 100%,0 100%)}
+#stage #modal .dw .card .pic{position:relative;height:220px;flex:none;background-size:auto 128%;background-repeat:no-repeat;clip-path:polygon(151px 0,100% 0,100% 100%,104px 100%);border:0}
+#stage #modal .dw .card .pic:after{content:'';position:absolute;inset:0;background:linear-gradient(transparent 60%,#0f1d3fee)}
+#stage #modal .dw .card .txt{position:relative;padding:0 40px 0 112px;margin-top:-8px;flex:1;min-height:0}
+#stage #modal .dw .card .kind{font-size:16px;color:#ffd98a}
+#stage #modal .dw .card h2{font-size:42px;line-height:1.12;color:#fff6e0;margin:2px 0 8px;text-shadow:0 3px 0 #1a0f2c}
+#stage #modal .dw .card p{font-size:17px;line-height:1.55;color:#e8eef6}
+#stage #modal .dw .card .foot{position:absolute;right:40px;bottom:34px;left:44px;display:grid;justify-items:end;gap:12px}
+#stage #modal .dw .card .foot .why{background:none;padding:0;text-align:right;color:#ffe3a0;max-width:300px}
+#stage #modal .dw .goalbox{left:64px;bottom:34px;display:flex;align-items:center;gap:18px;height:84px;padding:0 26px 0 14px;transform:skewX(-12deg);background:linear-gradient(90deg,#0b1730f5,#1a3265e8);border-left:7px solid #ffb64a}
+#stage #modal .dw .goalbox>*{transform:skewX(12deg)}
+#stage #modal .dw .goalbox .st{width:44px;height:44px;fill:#ffd35e;stroke:none}
+#stage #modal .dw .goalbox small{display:block;font-size:15px;color:#ffd98a}
+#stage #modal .dw .goalbox b{font:400 24px DreamJua,sans-serif;color:#fff6e0;white-space:nowrap}
+#stage #modal .dw .goalbox p{font-size:15px;color:#cfe0f2;white-space:nowrap}
+#stage #modal .dw .found{left:59px;top:80px;height:44px;display:flex;align-items:center;padding:0 22px;font-size:16px;color:#fff3d6;background:#0b1730c8;transform:skewX(-12deg)}
+#stage #modal .dw .found>*{transform:skewX(12deg)}
+#stage #modal .dw .found b{font:400 26px DreamJua,sans-serif;color:#ffd35e;margin-left:12px}
+#stage #modal .dw .arrive{left:0;right:0;top:36%;text-align:center}
+#stage #modal .dw .arrive h2{font-size:104px;color:#fff6e0;text-shadow:0 6px 0 #1a0f2c,0 0 30px #1a0f2c}
+#stage #modal .dw .arrive p{font-size:24px;color:#ffe3a0}
+#stage #modal .dw .strata{font-size:16px;color:#fff6e0;translate:0 -50%;padding:5px 14px;background:#0b1730d0;transform:skewX(-12deg)}
+#stage #modal .dw .lore{display:grid;gap:8px;margin-top:12px}
+#stage #modal .dw .lore div{display:flex;gap:12px;font-size:16px;line-height:1.45}
+#stage #modal .dw .lore div>span:first-child{color:#ffd98a;flex:0 0 92px}
+#stage #modal .dw .lore i{font-style:normal}
+#stage #modal .dw.ph .pin{width:46px;height:46px}
+#stage #modal .dw.ph .pin .d{width:28px;height:28px}
+#stage #modal .dw.ph .pin .d svg{width:15px;height:15px}
+#stage #modal .dw.ph .pin b{font-size:13px;top:37px;-webkit-text-stroke-width:4px}
+#stage #modal .dw.ph .pin.me,#stage #modal .dw.ph .pin.me canvas{width:50px;height:50px}
+#stage #modal .dw.ph .pin.me canvas{border-width:3px}
+#stage #modal .dw.ph .pin.me b{top:52px;font-size:14px}
+#stage #modal .dw.ph .pin.goal .d{width:34px;height:34px}
+#stage #modal .dw.ph .pin.goal b{font-size:14px;top:42px}
+#stage #modal .dw.ph .card{top:0;width:304px}
+#stage #modal .dw.ph .card .bgp{inset:0;clip-path:polygon(82px 0,100% 0,100% 100%,0 100%)}
+#stage #modal .dw.ph .card .pic{height:114px;clip-path:polygon(82px 0,100% 0,100% 100%,55px 100%)}
+#stage #modal .dw.ph .card .txt{padding:0 var(--sx) 0 72px;margin-top:-6px}
+#stage #modal .dw.ph .card .kind{font-size:12px}
+#stage #modal .dw.ph .card h2{font-size:23px;margin:0 0 3px;text-shadow:0 2px 0 #1a0f2c}
+#stage #modal .dw.ph .card p{font-size:13px;line-height:1.45}
+#stage #modal .dw.ph .card .foot{right:var(--sx);left:12px;bottom:12px;gap:4px}
+#stage #modal .dw.ph .card .foot .why{font-size:12px;max-width:190px}
+#stage #modal .dw.ph .goalbox{left:var(--sx);bottom:12px;height:62px;min-width:250px;padding:0 14px 0 8px;gap:8px;border-left-width:5px}
+#stage #modal .dw.ph .goalbox .st{width:26px;height:26px}
+#stage #modal .dw.ph .goalbox small{display:none}
+#stage #modal .dw.ph .goalbox b{font-size:15px}
+#stage #modal .dw.ph .goalbox>span{margin-bottom:19px}#stage #modal .dw.ph .goalbox p{position:absolute;left:46px;bottom:9px;font-size:12px;color:#ffe3a0}
+#stage #modal .dw.ph .found{left:calc(var(--sx) - 2px);top:56px;height:32px;padding:0 12px;font-size:12px}
+#stage #modal .dw.ph .found b{font-size:17px;margin-left:7px}
+#stage #modal .dw.ph .strata{font-size:12px;padding:3px 9px}
+#stage #modal .dw.ph .lore{gap:4px;margin-top:6px}
+#stage #modal .dw.ph .lore div{font-size:12px;gap:8px}
+#stage #modal .dw.ph .lore div>span:first-child{flex-basis:62px}
+#stage #modal .dw .lore>div>i{flex:1}#stage #modal .dw .pic.fog{filter:brightness(.5) saturate(.5)}#stage #modal .dw .card .gold1{font-size:17px;color:#ffe3a0;margin:8px 0 0}#stage #modal .dw .nb{white-space:nowrap}
+#stage #modal .dw .pin{touch-action:none}#stage #modal .dw .pin canvas{display:block;background:#12284e}
+#stage #modal .dw .goalbox svg.g{width:44px;height:44px;fill:#ffd35e;stroke:none;flex:none}#stage #modal .dw .pin.goal svg.g{width:32px;height:32px;fill:#7a4a08;stroke:none}
+#stage #modal .dw .strata span{display:block;transform:skewX(12deg)}
+#stage #modal .dw .tray.near{left:0;right:0;bottom:20px;justify-content:flex-start;padding:14px calc(var(--sx) + 6px)}
+#stage #modal .dw .tray.near canvas{width:76px;height:76px;display:block}#stage #modal .dw .tray.near canvas.round{width:64px;height:64px;margin:0 6px;border-radius:50%}
+#stage #modal .dw .tray.near .mark{width:52px;display:grid;place-items:center;color:#cfe0f2}#stage #modal .dw .tray.near .mark.goal{color:#ffb64a}#stage #modal .dw .tray.near .on .mark{color:#7a4a08}
+#stage #modal .dw .arrive{pointer-events:none}#modal:has(#mapArrive) .modal-close{visibility:hidden}
+#stage #modal .dw.ph .goalbox svg.g{width:26px;height:26px}#stage #modal .dw.ph .pin.goal svg.g{width:20px;height:20px}#stage #modal .dw.ph .card.sea .pic{height:88px}#stage #modal .dw.ph .card.sea h2{font-size:20px}#stage #modal .dw.ph .card .gold1{margin:4px 0 0;font-size:12px}
+#stage #modal .dw.ph .card .gold{width:200px;height:52px;font-size:18px}#stage #modal .dw.ph .arrive h2{font-size:56px}#stage #modal .dw.ph .arrive p{font-size:15px}
+#stage #modal .dw.ph .tray.near{bottom:6px;padding:6px calc(var(--sx) + 2px)}#stage #modal .dw.ph .tray.near canvas{width:46px;height:46px}#stage #modal .dw.ph .tray.near canvas.round{width:42px;height:42px;margin:0 3px}#stage #modal .dw.ph .tray.near .mark{width:32px}
+#stage #modal .dw .tabs{left:64px;top:22px;display:flex;gap:6px}#stage #modal .dw .tabs button{height:52px;padding:0 22px;transform:skewX(-12deg);background:#0b1730e8;font-size:18px;color:#d9e2ec;white-space:nowrap}
+#stage #modal .dw .tabs button>span{display:flex;gap:8px;align-items:center;justify-content:center;transform:skewX(12deg)}#stage #modal .dw .tabs button[aria-current]{background:#ffc75e;color:#2a1c08;font-weight:800}#stage #modal .dw .tabs button:hover:not([aria-current]){background:#1c3056}
+#stage #modal .dw .tabs kbd{font:600 13px/1 "Apple SD Gothic Neo","Malgun Gothic",sans-serif;padding:3px 6px;margin:0;border:1px solid currentColor;border-radius:4px;background:none;color:inherit;opacity:.65;box-shadow:none}
+#stage #modal .dw.ph .tabs{left:var(--sx);top:8px;gap:4px}#stage #modal .dw.ph .tabs button{height:44px;padding:0 13px;font-size:14px;min-width:46px}#stage #modal .dw.ph .tabs :is(kbd,svg){display:none}
+#stage #modal .dw .pin.thing:not(.sel) b{visibility:hidden}#stage #modal .dw .arrive h2{line-height:1.15;margin-top:16px}#stage #modal .dw.ph .arrive h2{margin-top:8px}
+#stage #modal .dw.ph .card:not(.sea) .txt>p:not(.kind){display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+/* pictures of the lay of the land on 'around me' */
+#stage #modal .dw svg.lay{width:52px;height:58px;filter:drop-shadow(0 2px 3px #04101f)}#stage #modal .dw .pin .d svg.lay{width:36px;height:40px}#stage #modal .dw.ph svg.lay{width:32px;height:38px}#stage #modal .dw.ph .pin .d svg.lay{width:26px;height:28px}

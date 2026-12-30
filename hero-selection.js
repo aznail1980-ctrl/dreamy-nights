@@ -21,21 +21,15 @@ window.DREAM_HERO_PROFILES = Object.freeze({
         action: '꿈망치로 힘차게 걱정을 정화해요.',
         heading: '길 잃은 꿈에게 보내는 인사',
         story: [
-            '반짝이는 것을 따라가다 길을 잃은 포포. 낯선 부두에서 집으로 돌아가게 해 준 건 멀리 깜빡이던 포근등대였어요. 그런데 어느 날, 늘 반겨 주던 그 빛이 점점 희미해지기 시작했죠.',
+            '반짝이는 것을 따라가다 길을 잃은 포포. 낯선 부두에서 집으로 돌아가게 해 준 건 멀리 깜빡이던 포근등대였어요. 그런데 오늘 밤, 늘 반겨 주던 그 빛이 처음으로 약해졌어요.',
             '“이번엔 내가 돌아갈 길을 찾아 줄 차례야!” 포포는 꿈망치를 챙겨 원정대의 문을 두드렸어요. 오늘의 첫 순찰에서는 길을 잃은 기억을 모아, 잠의 항구에 다시 환한 인사를 건넬 거예요.'
         ],
         goal: '길 잃은 기억이 돌아갈 수 있도록 항구와 등대에 빛 켜기',
         secret: '아직도 지도를 거꾸로 들 때가 있어요. 대신 처음 만난 길에서도 재미있는 것을 잘 찾아내죠. 순찰이 끝나면 외쳐요. “순찰 완료—!”'
     }
 });
-window.renderDreamHeroProfile = function (id) {
+// The [이야기] panel of the "choose a keeper" window.
+window.renderDreamHeroProfile = function (id, pill) {
     const p = DREAM_HERO_PROFILES[id] || DREAM_HERO_PROFILES.ari;
-    return `<article class="keeper-dossier" data-profile="${id}" aria-labelledby="keeperProfileName">
-        <header><span class="keeper-file-label">꿈빛 원정대 · 신입 지킴이</span><h3 id="keeperProfileName">${p.name}<small>${p.title}</small></h3></header>
-        <blockquote>“${p.quote}”</blockquote>
-        <dl class="keeper-facts"><div><dt>성격</dt><dd>${p.traits}</dd></div><div><dt>처음 드는 무기</dt><dd>${p.weapon}<small>${p.action}</small></dd></div></dl>
-        <section class="keeper-origin" aria-labelledby="keeperOriginTitle"><span class="keeper-file-label">원정대에 들어온 이유</span><h4 id="keeperOriginTitle">${p.heading}</h4>${p.story.map(t=>`<p>${t}</p>`).join('')}</section>
-        <p class="keeper-goal"><span>첫 순찰의 약속</span>${p.goal}</p>
-        <details class="keeper-secret"><summary>${p.name}의 작은 비밀</summary><p>${p.secret}</p></details>
-    </article>`;
+    return `<div class="story" role="dialog" aria-label="${p.name}의 이야기" tabindex="0" data-profile="${id}"><h2>${p.heading}</h2><p class="sm">${p.traits} · 처음 드는 무기: ${p.weapon}</p>${p.story.map(t => `<p>${t}</p>`).join('')}<p><b>첫 순찰의 약속</b> ${p.goal}</p><details><summary>${p.name}의 작은 비밀</summary><p>${p.secret}</p></details><p class="sm">두 지킴이 모두 같은 이야기와 성장 기회를 가져요.</p>${pill('id="heroStoryClose"', '이야기 접기')}</div>`;
 };

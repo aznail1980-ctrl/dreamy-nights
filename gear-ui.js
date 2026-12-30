@@ -1,46 +1,74 @@
 'use strict';
-window.createDreamGearUI=({C,G,api,state,icon,bag,details})=>{
-    const $=id=>document.getElementById(id),r=()=>state().rpg;
-    let selected='',grade='all',page=0,mode='upgrade',marked=new Set(),notice='';
-    const names={attack:'정화 위력',skill:'꿈빛 파동',hp:'최대 마음',speed:'이동 속도',resonance:'공명 획득',dodge:'대시 대기 감소'};
-    const fmt=(k,v)=>['speed','resonance'].includes(k)?Math.round(v*1000)/10+'%':k==='dodge'?v+'초':v;
-    const unlocked=()=>!!(state().flags.metLumen||state().flags.completed);
-    function changed(message){notice=message;state().hp=Math.min(state().hp,api.maxHP());api.save();api.refresh();api.sound('stamp');}
-    function statRows(g,next=false){
-        const before=G.stats(g),after=next?G.stats({...g,level:g.level+1}):before;
-        return `<dl class="forge-stats">${Object.entries(names).filter(([k])=>(before[k]||after[k])).map(([k,label])=>`<div><dt>${label}</dt><dd>${fmt(k,before[k]||0)}${next?` <span>→ ${fmt(k,after[k]||0)}</span>`:''}</dd></div>`).join('')||'<div><dt>기본 장비</dt><dd>강화로 능력을 더해요.</dd></div>'}</dl>`;
+/* The bench of the bag: make one thing stronger, or take many apart. Numbers and rules live in gear-system.js. */
+window.createDreamGearUI = ({ C, G, api, state, icon, stats }) => {
+    const U = window.DREAM_BENCH, r = () => state().rpg;
+    let picked = '', grade = 'all', mode = 'upgrade', marked = new Set(), asking = false, note = '';
+    const names = { attack: '정화 위력', skill: '꿈빛 파동', hp: '최대 마음', speed: '이동 속도', resonance: '공명 획득', dodge: '대시 대기 감소' };
+    const fmt = (k, v) => ['speed', 'resonance'].includes(k) ? Math.round(v * 1000) / 10 + '%' : k === 'dodge' ? v + '초' : v;
+    const unlocked = () => !!(state().flags.metLumen || state().flags.completed), inUse = g => Object.values(r().equippedUids).includes(g.uid);
+    const item = g => C.items[g.itemId], late = '항구에서 루멘 반장을 만나면 다듬을 수 있어요.';
+    const save = sound => { state().hp = Math.min(state().hp, api.maxHP()); api.save(); api.refresh(); if (sound) api.sound(sound); };
+    // Worn first, then the strongest.
+    const rank = g => ['low', 'common', 'rare', 'unique'].indexOf(item(g).grade);
+    const sorted = () => [...r().gear].sort((a, b) => inUse(b) - inUse(a) || b.level - a.level || rank(b) - rank(a));
+    const cell = (g, more) => ({ id: g.uid, icon: icon(item(g).icon, 96), tag: g.level ? '+' + g.level : '', grade: item(g).grade, mark: inUse(g) ? 'check' : g.locked ? 'lock' : '', label: `${G.name(g)}, ${C.grades[item(g).grade].name}${inUse(g) ? ', 쓰는 중' : ''}${g.locked ? ', 잠금' : ''}`, ...more });
+    const lines = (now, then) => Object.keys(names).filter(k => now[k] || then?.[k]).map(k => U.row(names[k], '+' + fmt(k, now[k] || 0), then && '+' + fmt(k, then[k] || 0))).join('');
+    const lock = g => { g.locked = !g.locked; save('equip'); };
+
+    function open(uid, next) {
+        if (['upgrade', 'dismantle'].includes(next)) mode = next;
+        if (api.mode !== 'play' && !(api.mode === 'modal' && ['bag', 'npc', 'characterDetail', 'gearWorkshop', 'regionWorkshop', 'cook'].includes(api.modalKind))) return;
+        if (api.modalKind !== 'gearWorkshop' || next) { asking = false; note = ''; if (mode === 'upgrade') marked.clear(); }
+        if (uid && G.find(r(), uid)) { picked = uid; grade = 'all'; }
+        marked = new Set([...marked].filter(id => !G.protection(r(), G.find(r(), id))));
+        const list = sorted().filter(g => grade === 'all' || item(g).grade === grade), off = mode === 'dismantle';
+        const g = list.find(x => x.uid === picked) || (off ? null : list[0]); picked = g?.uid || '';
+        const html = U.filters('grade', [['all', '전체'], ...Object.entries(C.grades).map(([id, v]) => [id, U.knots(id, U.phone() ? 5 : 7, true) + v.name])], grade)
+            + U.cells(off ? 'mark' : 'pick', '장비', list.map(x => cell(x, off ? { sel: marked.has(x.uid), dim: !!G.protection(r(), x) } : { sel: x === g })), '이 등급의 장비가 없어요.', 12) + U.purse(state().light, r().fragments);
+        U.show(api, 'gearWorkshop', off ? '장비 분해' : '장비 강화', {
+            ...(off ? apart(g) : better(g)), html, sub: off ? 'off' : 'up', redraw: () => open(), back: () => asking && !(asking = false) && (open(), true)
+        });
     }
-    function open(uid,requestedMode){
-        if(['upgrade','dismantle'].includes(requestedMode)){mode=requestedMode;notice='';}
-        if(api.mode!=='play'&&!(api.mode==='modal'&&['bag','npc','characterDetail','gearWorkshop','gearConfirm'].includes(api.modalKind)))return;
-        if(uid&&G.find(r(),uid)){selected=uid;grade='all';page=0;}
-        marked=new Set([...marked].filter(id=>!G.protection(r(),G.find(r(),id))));
-        const all=r().gear.filter(g=>grade==='all'||C.items[g.itemId].grade===grade);
-        const pages=Math.max(1,Math.ceil(all.length/18));page=Math.min(page,pages-1);
-        const g=all.find(x=>x.uid===selected)||all[page*18];selected=g?.uid||'';
-        const equipped=g&&Object.values(r().equippedUids).includes(g.uid),max=g?.level===G.maxLevel,can=unlocked(),cost=g&&!max?G.costs[g.level]:0;
-        const review=G.quote(r(),[...marked]);
-        api.openModal('gearWorkshop','기억 수선대',`<div class="forge-top"><p>남는 장비의 꿈빛을 모아 오래 함께할 장비를 다듬어요.</p><b>${icon('dust',30)} 꿈빛 잔해물 <strong>${r().fragments}</strong></b></div><p class="forge-note">${can?'강화는 실패·파괴 없이 최대 +5. 장착한 장비도 강화할 수 있어요.':'먼저 항구에서 루멘 반장을 만나 수선대를 배워요. 장비와 비용은 미리 볼 수 있어요.'}</p><div class="forge-tabs"><button id="forgeUpgradeTab" aria-pressed="${mode==='upgrade'}">장비 강화</button><button id="forgeDismantleTab" aria-pressed="${mode==='dismantle'}">장비 분해</button><label>등급 <select id="forgeGrade">${[['all','전체'],...Object.entries(C.grades).map(([id,v])=>[id,v.name])].map(([id,n])=>`<option value="${id}" ${id===grade?'selected':''}>${n}</option>`).join('')}</select></label></div><p class="forge-notice" role="status">${notice||'장비를 선택하면 능력과 다음 강화 비용을 확인할 수 있어요.'}</p><div class="forge-layout"><section><div class="forge-grid">${all.slice(page*18,page*18+18).map(x=>{const it=C.items[x.itemId],reason=G.protection(r(),x),on=Object.values(r().equippedUids).includes(x.uid);return `<article class="forge-card ${x.uid===selected?'selected':''}"><button data-forge-pick="${x.uid}" aria-pressed="${x.uid===selected}">${icon(it.icon,48)}<b>${G.name(x)}</b><small>${C.grades[it.grade].symbol} ${C.grades[it.grade].name} · ${x.uid.slice(1)}번</small><em>${on?'장착 중':x.locked?'잠금':reason?'보호 장비':'보관 중'}</em></button>${mode==='dismantle'?`<label class="forge-check"><input type="checkbox" data-forge-mark="${x.uid}" ${marked.has(x.uid)?'checked':''} ${reason?'disabled':''}> ${reason?'분해 제외':'분해 선택 · 잔해물 '+G.yieldOf(x)}</label>`:''}</article>`;}).join('')||'<p>이 등급의 장비가 없어요.</p>'}</div><div class="forge-pages"><button id="forgePrev" ${page===0?'disabled':''}>이전</button><span>${page+1} / ${pages}</span><button id="forgeNext" ${page===pages-1?'disabled':''}>다음</button></div>${mode==='dismantle'?`<div class="forge-batch"><button id="forgeSelectLow">저급·일반 선택</button><button id="forgeClear">선택 해제</button><p>선택 ${marked.size}개 · 잔해물 +${review.ok?review.reward:0}</p><button id="forgeReview" class="primary" ${!can||!review.ok?'disabled':''}>분해 목록 확인</button><small>장착·잠금·이야기 장비는 자동 제외해요.</small></div>`:''}</section><aside class="forge-detail">${g?`${icon(C.items[g.itemId].icon,94)}<span>${C.grades[C.items[g.itemId].grade].name} · ${g.uid.slice(1)}번 장비</span><h3>${G.name(g)}</h3><p>장비 능력${mode==='upgrade'&&!max?' · 현재 → 다음 단계':''}</p>${statRows(g,mode==='upgrade'&&!max)}<div class="forge-item-actions"><button id="forgeEquip" ${equipped?'disabled':''}>${equipped?'장착 중':'장착하기'}</button><button id="forgeLock" aria-pressed="${g.locked}">${g.locked?'잠금 해제':'장비 잠금'}</button></div>${mode==='upgrade'?`<p class="forge-cost">${max?'최대 강화 단계예요.':`+${g.level} → +${g.level+1} · 잔해물 ${cost}개`}</p><button id="forgeUpgrade" class="primary" ${!can||max||r().fragments<cost?'disabled':''}>${max?'강화 완료':r().fragments<cost?'잔해물이 부족해요':'확정 강화하기'}</button>`:`<p>${G.protection(r(),g)||'분해하면 잔해물 '+G.yieldOf(g)+'개를 받아요.'}</p><small>강화에 쓴 잔해물의 절반도 돌려받아요.</small>`}`:'<p>장비를 선택해주세요.</p>'}</aside></div><div class="forge-footer"><button id="forgeBag" class="secondary">가방으로</button><button id="forgeDetails" class="secondary">캐릭터 능력 확인</button></div>`,'REPAIR THE LIGHT · KEEP THE MEMORY');
-        $('forgeUpgradeTab').onclick=()=>{mode='upgrade';open();};$('forgeDismantleTab').onclick=()=>{mode='dismantle';open();};
-        $('forgeGrade').onchange=e=>{grade=e.target.value;page=0;selected='';open();};
-        document.querySelectorAll('[data-forge-pick]').forEach(b=>b.onclick=()=>{selected=b.dataset.forgePick;open();});
-        document.querySelectorAll('[data-forge-mark]').forEach(b=>b.onchange=()=>{b.checked?marked.add(b.dataset.forgeMark):marked.delete(b.dataset.forgeMark);open();});
-        $('forgePrev').onclick=()=>{page--;selected='';open();};$('forgeNext').onclick=()=>{page++;selected='';open();};
-        $('forgeBag').onclick=()=>bag('equipment',g?.itemId);$('forgeDetails').onclick=details;
-        if(g){
-            $('forgeEquip').onclick=()=>{if(G.equip(r(),g.uid))changed(G.name(g)+' 장착');open();};
-            $('forgeLock').onclick=()=>{const live=G.find(r(),g.uid);if(!live)return;live.locked=!live.locked;changed(live.locked?'분해하지 않도록 잠갔어요.':'잠금을 해제했어요.');open();};
-            if($('forgeUpgrade')){const expected=g.level;$('forgeUpgrade').onclick=()=>{if(unlocked()&&G.upgrade(r(),g.uid,expected))changed(G.name(g)+' · 강화 성공!');open();};}
-        }
-        if(mode==='dismantle'){
-            $('forgeSelectLow').onclick=()=>{marked=new Set(all.filter(x=>['low','common'].includes(C.items[x.itemId].grade)&&!G.protection(r(),x)).map(x=>x.uid));open();};
-            $('forgeClear').onclick=()=>{marked.clear();open();};$('forgeReview').onclick=confirm;
-        }
+    function better(g) {
+        if (!g) return { detail: '<h1>장비를 골라요</h1>', scene: { h: state().active, n: 5 } };
+        const max = g.level >= G.maxLevel, need = max ? 0 : G.costs[g.level], short = need - r().fragments, it = item(g);
+        const no = max ? '이미 가장 높은 단계예요.' : !unlocked() ? late : short > 0 ? `잔해물이 ${short}개 모자라요. 안 쓰는 장비를 분해하면 모여요.` : '';
+        const detail = `${U.kind(it.grade)}${U.named(it.name, g.level ? '+' + g.level : '')}${lines(G.stats(g), max ? null : G.stats({ ...g, level: g.level + 1 }))}
+            ${max ? '' : U.cost('<img src="assets/item-dust.webp" alt="">', '꿈빛 잔해물', r().fragments, need)}${U.why(no)}${U.gold('forgeUpgrade', max ? '다 다듬었어요' : '강화하기', !!no)}
+            <div class="row0">${inUse(g) ? U.now('쓰는 중') : U.pill('id="forgeEquip"', '이 장비 쓰기')}${U.pill('id="forgeLock"', U.mark('lock') + (g.locked ? '잠금 풀기' : '잠그기'), { on: g.locked })}</div>
+            <p class="sm sh">실패하거나 부서지지 않아요. 끼고 있는 장비도 바로 다듬을 수 있어요.</p>`;
+        return {
+            hold: icon(it.icon, 366), detail, scene: { h: state().active, n: 5, lit: g.level, grade: it.grade }, on: { pick: id => { picked = id; open(); }, grade: id => { grade = id; open(); } },
+            click: {
+                forgeUpgrade() { if (U.busy() || !unlocked() || !G.upgrade(r(), g.uid, g.level)) return; save(); U.make(api, { blows: true, star: it.slot === 'weapon' && state().active === 'popo', say: '강화 성공!', done() { api.sound('clear'); open(); } }); },
+                forgeEquip() { if (G.equip(r(), g.uid)) save('equip'); open(); }, forgeLock() { lock(g); open(); }
+            }
+        };
     }
-    function confirm(){
-        if(!unlocked())return;const review=G.quote(r(),[...marked]);if(!review.ok){notice=review.reason;open();return;}
-        api.openModal('gearConfirm','이 장비들을 분해할까요?',`<p>장비 ${review.uids.length}개가 사라지고 <b>꿈빛 잔해물 ${review.reward}개</b>를 받아요. 분해한 장비는 되돌릴 수 없어요.</p><ul class="forge-review">${review.uids.map(uid=>{const g=G.find(r(),uid);return `<li>${icon(C.items[g.itemId].icon,32)}<span>${G.name(g)} · ${uid.slice(1)}번</span><b>+${G.yieldOf(g)}</b></li>`;}).join('')}</ul><div class="forge-footer"><button id="forgeConfirm" class="primary">${review.uids.length}개 분해 · 잔해물 받기</button><button id="forgeCancel" class="secondary">취소</button></div>`,'REVIEW YOUR CHOICE');
-        $('forgeCancel').onclick=()=>open();$('forgeConfirm').onclick=()=>{if(unlocked()&&G.dismantle(r(),review)){marked.clear();changed('꿈빛 잔해물 +'+review.reward+' · 분해 완료');}else notice='장비 상태가 바뀌었어요. 목록을 다시 확인해주세요.';open();};
+    function apart(g) {
+        const review = G.quote(r(), [...marked]), pile = [...marked].map(id => G.find(r(), id)), reason = g && G.protection(r(), g), few = pile.slice(-7);
+        const say = reason ? { '장착 중인 장비예요.': '쓰고 있는 장비예요.', '잠근 장비예요.': '잠가 둔 장비예요.' }[reason] || reason : '';
+        const detail = `<p class="kind">고른 장비 ${pile.length}개</p><h1>받을 잔해물 <small class="num">${review.ok ? review.reward : 0}</small></h1>
+            ${g ? `<div class="stt"><span>${G.name(g)}</span><b class="num">${reason ? U.mark('lock') : '+' + G.yieldOf(g)}</b></div>` : ''}<p class="read sh">${say || note || '분해할 장비를 여러 개 골라요. 강화에 쓴 잔해물의 절반도 돌려받아요.'}</p>
+            ${U.why(!unlocked() ? late : '')}${U.gold('forgeReview', '분해하기', !unlocked() || !review.ok)}
+            <div class="row0">${U.pill('id="forgeSelectLow"', '저급·일반 모두')}${U.pill('id="forgeClear"', '다시 고르기', { off: !pile.length })}${g && (!reason || g.locked) ? U.pill('id="forgeLock"', g.locked ? '잠금 풀기' : '잠그기', { on: g.locked }) : ''}</div>`;
+        return {
+            hold: few.length ? `<div class="pile p${few.length}">${few.map(x => icon(item(x).icon, 150)).join('')}</div>` : `<div class="pile p0">${icon('dust', 220)}</div>`, detail,
+            over: asking ? U.ask('이 장비들을 분해할까요?', `<p>장비 ${pile.length}개가 사라지고 꿈빛 잔해물 ${review.reward}개를 받아요. 되돌릴 수 없어요.</p><ul class="list">${pile.map(x => `<li>${icon(item(x).icon, 36)}<span>${G.name(x)}</span><b class="num">+${G.yieldOf(x)}</b></li>`).join('')}</ul>`, U.gold('forgeConfirm', pile.length + '개 분해하기') + U.pill('id="forgeCancel"', '그만두기')) : '',
+            scene: { h: state().active }, focus: asking ? '#forgeCancel' : undefined,
+            on: { mark: id => { const x = G.find(r(), id); picked = id; note = ''; if (!G.protection(r(), x)) marked.has(id) ? marked.delete(id) : marked.add(id); api.sound('tap'); open(); }, grade: id => { grade = id; open(); } },
+            click: {
+                forgeSelectLow() { for (const x of r().gear) if (['low', 'common'].includes(item(x).grade) && !G.protection(r(), x)) marked.add(x.uid); picked = ''; note = marked.size ? '' : '분해할 저급·일반 장비가 없어요.'; open(); },
+                forgeClear() { marked.clear(); picked = ''; open(); }, forgeLock() { lock(g); open(); },
+                forgeReview() { if (unlocked() && review.ok) { asking = true; open(); } }, forgeCancel() { asking = false; open(); },
+                forgeConfirm() {
+                    asking = false;
+                    if (!unlocked() || !G.dismantle(r(), review)) { note = '장비가 바뀌었어요. 다시 골라 주세요.'; return open(); }
+                    save(); open(); // the list is right at once; the light follows
+                    U.make(api, { say: `잔해물 +${review.reward}`, done() { marked.clear(); picked = ''; api.sound('clear'); open(); } });
+                }
+            }
+        };
     }
-    return {open};
+    return { open, lines, sorted, cell, lock, save, unlocked };
 };

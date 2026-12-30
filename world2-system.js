@@ -3,19 +3,19 @@ window.DREAM_WORLD2={
  initialize(s,raw){const w=raw?.w2||{};const recipeClues=Array.isArray(w.recipeClues)?[...new Set(w.recipeClues.filter(i=>Number.isInteger(i)&&i>=0&&i<3))]:Array.from({length:Math.max(0,Math.min(3,Math.floor(w.scales)||0))},(_,i)=>i);s.w2={ovens:Math.max(0,Math.min(4,Math.floor(w.ovens)||0)),cracks:Math.max(0,Math.min(3,Math.floor(w.cracks)||0)),scales:recipeClues.length,recipeClues,jars:Array.isArray(w.jars)&&w.jars.length===3?w.jars.map(x=>Math.max(0,Math.min(2,Math.floor(x)||0))):[0,0,0],butter:Array.isArray(w.butter)?[...new Set(w.butter.filter(x=>Number.isInteger(x)&&x>=0&&x<5))]:[],snow:!!w.snow,grey:!!w.grey,roller:!!w.roller,rollerProgress:w.roller?500:Math.max(0,Math.min(500,Number(w.rollerProgress)||0)),pomi:!!w.pomi,pomiCharge:w.pomi?2:Math.max(0,Math.min(2,Number(w.pomiCharge)||0)),ember:0,wrong:0,jarHeat:Array.from({length:3},(_,i)=>Math.max(0,Math.min(2.5,Number(w.jarHeat?.[i])||0)))};return s;},
  quest(s){return DREAM_WORLD2_CONTENT.quests.find(q=>!s.flags[q.flag])||null;},
  target(s){if(s.map<10){if(s.flags.ovenRouteReady&&!s.flags.w2_completed)return{map:2,x:430,y:651,label:'몽글 항로로 출항하기',kind:'story'};return null;}const route=window.DREAM_W2_ROUTES?.target(s);if(route)return route;const q=this.quest(s);if(!q)return null;
-  const base={...q,label:q.description,kind:'story'},w=s.w2;
+  const base={...q,label:{mongleDepart:'계류 기둥 밝히기 · 공명으로',madeleineStow:'도시락 바구니 살피기',proofingYard:'반죽 길 열기',coldPlaza:'봉순과 이야기하기',coldOvenAlley:'네 오븐 밝히기',chocoCave:'바게트 영감 구하기',porridgeEntry:'죽 그릇 가져가기 · 봉순에게',preheat:'예열 불씨 만들기 · 버터와 효모로',twoApplications:'마들렌 나누기 · 신청서 맡기기'}[q.id]||q.name,kind:'story'},w=s.w2;
   if(s.map!==q.map)return base;
-  const enemyTarget=variant=>{const e=DREAM_CONTENT.maps[s.map].enemies.find(e=>(!variant||e.variant===variant)&&!s.killed.includes(e.id));return e?{...base,x:e.x,y:e.y,kind:'enemy',label:variant==='whipAvalanche'?'휘핑 산사태 · 공격 예고를 보고 대시로 피해요':'앞길의 걱정을 정화해요'}:null;};
-  if(q.id==='sugarSnowSlope')return{...base,label:w.snow?'드러난 간판을 살펴보고 슈슈와 이야기해요':'간판 앞에서 공격 버튼을 길게 눌렀다 놓아 눈을 치워요'};
-  if(q.id==='halfRecipe'){const i=[0,1,2].find(i=>!w.recipeClues.includes(i));return i===undefined?{...base,label:'중앙 저울에서 세 기억을 연결해요'}:{...base,...DREAM_WORLD2_CONTENT.recipeClues[i],label:DREAM_WORLD2_CONTENT.recipeClues[i].name+' 살펴보기 · '+w.scales+' / 3'};}
+  const enemyTarget=variant=>{const e=DREAM_CONTENT.maps[s.map].enemies.find(e=>(!variant||e.variant===variant)&&!s.killed.includes(e.id));return e?{...base,x:e.x,y:e.y,kind:'enemy',label:variant==='whipAvalanche'?'휘핑 산사태 · 예고가 뜨면 대시로 피해요':'앞길의 걱정 · 정화하기'}:null;};
+  if(q.id==='sugarSnowSlope')return{...base,label:w.snow?'드러난 간판 살펴보기':'눈 치우기 · 공격 꾹 눌렀다 놓기'};
+  if(q.id==='halfRecipe'){const i=[0,1,2].find(i=>!w.recipeClues.includes(i));return i===undefined?{...base,label:'세 기억 연결하기 · 중앙 저울에서'}:{...base,...DREAM_WORLD2_CONTENT.recipeClues[i],label:DREAM_WORLD2_CONTENT.recipeClues[i].name+' · 살펴보기 '+w.scales+' / 3'};}
   if(q.id==='pretzelMill'){
    const i=[0,1,2,3,4].find(i=>!w.butter.includes(i));
    if(i!==undefined)return{...base,...DREAM_WORLD2_CONTENT.butterSpots[i],label:'버터 결정 모으기 · '+w.butter.length+' / 5'};
-   return enemyTarget('whipAvalanche')||{...base,x:3500+w.rollerProgress,y:431,label:w.roller?'밀대 곁에서 풍차의 기억을 살펴봐요':'밀대 왼쪽에서 오른쪽으로 걸어 반죽 다리 펴기'};
+   return enemyTarget('whipAvalanche')||{...base,x:3500+w.rollerProgress,y:431,label:w.roller?'밀대 곁 기억 살펴보기':'밀대를 오른쪽으로 밀기'};
   }
-  if(q.id==='yeastCellar'){const i=w.jars.findIndex(v=>v!==2);return i>=0?{...base,...DREAM_WORLD2_CONTENT.jarSpots[i],label:(i+1)+'번째 항아리 · '+(w.jars[i]===0?'공명으로 데우기':w.jarHeat[i]<2.5?'기포가 차오르는 중':'한 번 더 공명해 효모 깨우기')}:{...base,x:3350,label:'잠들지 않는 회색 항아리를 살펴봐요'};}
-  if(q.id==='emptyFinal')return enemyTarget()||{...base,x:w.pomi?2750:2050,label:w.pomi?'열린 대기실에서 죽 그릇을 살펴봐요':'왼쪽 작업대에서 포미와 공명해요 · F'};
-  if(q.id==='underbakedGhost')return enemyTarget('underbakedGhost')||{...base,label:'화덕 문 앞에서 두 할머니와 공명해요 · F'};
+  if(q.id==='yeastCellar'){const i=w.jars.findIndex(v=>v!==2);return i>=0?{...base,...DREAM_WORLD2_CONTENT.jarSpots[i],label:(i+1)+'번 항아리 · '+(w.jars[i]===0?'공명으로 데우기':w.jarHeat[i]<2.5?'기포가 차오르는 중':'한 번 더 공명하기')}:{...base,x:3350,label:'회색 항아리 살펴보기'};}
+  if(q.id==='emptyFinal')return enemyTarget()||{...base,x:w.pomi?2750:2050,label:w.pomi?'죽 그릇 살펴보기 · 열린 대기실':'포미와 공명하기 · 왼쪽 작업대'};
+  if(q.id==='underbakedGhost')return enemyTarget('underbakedGhost')||{...base,label:'화덕 문 닫기 · 할머니들과 공명'};
   return base;}
 };
 window.createDreamWorld2=function(api){
@@ -32,10 +32,20 @@ window.createDreamWorld2=function(api){
  [['narrator','젊은 봉순과 마들렌이 풍차 아래에서 새끼손가락을 겁니다. 온도는 결선 날 정하자.'],['ari','완벽해야 한다는 걱정이 걷혔어. 밀대로 둔덕을 펴면 저장고에 들어갈 수 있겠어.']],
  [['yeasty','따뜻해요오… 다시 부풀 수 있어요. 뽀글.'],['narrator','연습 일지: 마들렌이 또 반죽을 태웠다. 그래도 둘이 먹으니 맛있다.'],['madeleine','그날 탄 건 봉순이 오븐이 이상했던 거야! …아마도.'],['yeasty','저 회색 항아리는 걱정이 아니에요오. 아무것도… 안 꿔요.']],
  [['ari','포미와 함께하니 문이 열렸어. 그런데 대회용 빵 대신 죽 그릇이 있어.'],['madeleine','…여기, 기억난다. 내가 일어나지 못했던 날이야.']],
- [['narrator','죽 그릇 밑에서 한 번도 내지 않은 참가증이 떨어집니다. 봉순과 마들렌, 두 이름이 적혀 있습니다.'],['madeleine','자신이 없었다며. 이 거짓말쟁이 할멈아.'],['bongsun','…됐다, 그건. 대회는 또 있잖아. 너는 하나뿐이고.'],['madeleine','그래서 내가 평생 남한테 밥을 먹이고 다녔구나. 그날 네 죽이 너무 따뜻해서.'],['shushu','우와아… 감동… 앗, 크림이 또 샌다!'],['bongsun','…하하. 닦고 같이 먹자.']],
- [['croi','불을 끄는 게 아니라 지키는 거죠? 그럼 저, 할 수 있어요!'],['bongsun','온도는 둘이 정하자고 했었지. …들어가 보자.'],['lumen','무사귀환이 먼저니라. …그리고 간식이다.']],
+ [['narrator','죽 그릇 밑에서 한 번도 내지 않은 참가증이 떨어집니다. 봉순과 마들렌, 두 이름이 적혀 있습니다.'],['madeleine','자신이 없었다며. 이 거짓말쟁이 할멈아.'],['bongsun','…됐다, 그건. 대회는 또 있잖아. 너는 하나뿐이고.'],['madeleine','간판에서 내 이름은 왜 지웠어.'],['bongsun','…볼 때마다 그날 죽이 생각나서.'],['madeleine','그래서 내가 평생 남한테 밥을 먹이고 다녔구나. 그날 네 죽이 너무 따뜻해서.'],['shushu','우와아… 감동… 앗, 크림이 또 샌다!'],['bongsun','…하하. 닦고 같이 먹자.']],
+ [['croi','불을 끄는 게 아니라 지키는 거죠? 그럼 저, 할 수 있어요!'],['bongsun','온도는 둘이 정하자고 했었지. …들어가 보자.'],['lumen','순찰의 기본은 무사귀환. …그리고 간식이다.']],
  [['bongsun','실망해도 돼. 같이 먹으면 그만이지.'],['madeleine','예쁘게 못 구워도 괜찮아. 따뜻하면 되는 거야.'],['narrator','두 할머니가 문고리를 함께 잡습니다. 공명의 빛이 닿자 땡—! 노릇한 브리오슈가 남았습니다.']],
- [['bongsun','탔네.'],['madeleine','그날 죽도 좀 눌었었어. 그래도 제일 맛있었지.'],['narrator','두 사람은 신청서를 한 장씩 씁니다. 같은 팀 이름, 우리 강아지들.'],['post','신청서 두 장, 잘 받았습니다! 봉숭아님… 아, 아니요, 봉순님!'],['narrator','현실의 봉순당. 두 사람이 신청서를 나란히 쓰고 새끼손가락을 겁니다. 실패한 빵도 누군가와 나눌 수 있습니다.']]
+ [['bongsun','탔네.'],['madeleine','그날 죽도 좀 눌었었어. 그래도 제일 맛있었지.'],['narrator','두 사람은 신청서를 한 장씩 씁니다. 같은 팀 이름, 우리 강아지들.'],['post','신청서 두 장, 잘 받았습니다! 봉숭아님… 아, 아니요, 봉순님!'],['narrator','현실의 봉순당. 두 사람이 신청서를 나란히 쓰고 새끼손가락을 겁니다. 실패한 빵도 누군가와 나눌 수 있습니다.'],
+  ['me','저 손가락 거는 분…\n마들렌 아주머니 맞죠?'],
+  ['madeleine','들켰구나. 나도 지금 어딘가에서 자고 있단다.\n마들렌은 봉순이가 붙여 준 이름, 낮에는 마순덕이지.'],
+  ['me','그럼 뒤뚱도요?\n…반장님도요?'],
+  ['madeleine','항구 사람은 다 그렇단다. 낮에 못 한 일을\n밤에 한 번만 더 해 보려고 모인 거지.'],
+  ['bongsun','깨면 다 잊어.\n…그래도 손은 안 잊더라.'],
+  ['me','그럼… 우리는 누구의 꿈일까?'],
+  ['madeleine','글쎄다. 아침의 너는 알 텐데,\n아침의 너는 여기를 모르는구나.'],
+  ['spark','나도, 같이…\n한 번만 더 해 보고 싶어.'],
+  ['me','‘같이’가 늘었어.\n너도… 어딘가에서 자고 있는 거야?'],
+  ['narrator','빛 속에서 작은 소리가 났습니다.\n째깍, 째깍. 그러다 뚝, 멈췄습니다.']]
  ];
  scenes.forEach((lines,i)=>{const key='w2-'+D.quests[i].id;C.dialogue[key]=lines;C.remoteScenes.push(key);});
  const memories=[
@@ -51,7 +61,7 @@ window.createDreamWorld2=function(api){
  {id:'ember',map:12,x:600,y:651,label:'불씨 등잔 받기',kind:'ember'},...Array.from({length:4},(_,i)=>({id:'oven'+i,map:12,x:1050+i*650,y:651,label:(i+1)+'번째 오븐 · 공명',kind:'oven',i})),
  {id:'snow',map:13,x:3000,y:651,label:'눈 더미 · 모아 공격',kind:'snow'}, {id:'baguette',map:14,x:3100,y:651,label:'바게트 영감 구하기',npc:'baguette'},
  {id:'scale',map:15,x:1550,y:651,label:'추론 저울',kind:'scale'},...Array.from({length:5},(_,i)=>({id:'butter'+i,map:16,x:600+i*600,y:651,label:'버터 결정 모으기',kind:'butter',i})),
- {id:'roller',map:16,x:3650,y:651,label:'큰 밀대 밀기',kind:'roller'},...Array.from({length:3},(_,i)=>({id:'jar'+i,map:17,x:750+i*750,y:651,label:(i+1)+'번째 항아리 · 공명으로 데우기',kind:'jar',i})),
+ {id:'roller',map:16,x:3650,y:651,label:'큰 밀대 밀기',kind:'roller'},...Array.from({length:3},(_,i)=>({id:'jar'+i,map:17,x:750+i*750,y:651,label:(i+1)+'번 항아리 · 공명으로 데우기',kind:'jar',i})),
  {id:'alleyRest',map:12,x:1100,y:651,label:'따뜻한 도시락 · 쉬어가기',kind:'rest'},
  {id:'cellarRest',map:17,x:300,y:651,label:'마들렌의 보온 도시락 · 쉬어가기',kind:'rest'},
  {id:'grey',map:17,x:3350,y:651,label:'회색 항아리 조사',kind:'grey'}, {id:'backstage',map:18,x:2750,y:651,label:'대기실 · 살펴보기',kind:'backstage'}, {id:'tables',map:18,x:2050,y:651,label:'포미와 두 작업대 · 공명',kind:'tables'},
@@ -61,7 +71,7 @@ window.createDreamWorld2=function(api){
  const near=o=>o.map===s().map&&Math.abs(o.x-p().x)<(o.id==='roller'?240:125)&&Math.abs(o.y-p().y)<85;
  function syncRoller(){if(!s()?.w2)return;const o=objects.find(o=>o.id==='roller');o.x=3500+s().w2.rollerProgress;}
  syncRoller();
- function nearest(){syncRoller();return objects.filter(o=>!(o.kind==='butter'&&s().w2.butter.includes(o.i))&&!(o.id==='anchor'&&s().flags.w2_mongleDepart)&&!(o.id==='basket'&&s().flags.w2_madeleineStow)&&near(o)).sort((a,b)=>Math.abs(a.x-p().x)-Math.abs(b.x-p().x)).map(o=>({type:'w2',object:o,label:o.id==='snow'&&s().w2.snow?'드러난 간판 · 슈슈와 이야기':o.id==='roller'?(s().w2.roller?'완성된 반죽 다리 · 기억 살펴보기':'밀대 왼쪽에서 오른쪽으로 걷기'):o.id==='tables'&&s().w2.pomi?'문이 열렸어요 · 오른쪽 대기실로':o.kind==='jar'?(o.i+1)+'번째 항아리 · '+(s().w2.jars[o.i]===2?'효모가 깨어났어요':s().w2.jars[o.i]===0?'공명으로 데우기':s().w2.jarHeat[o.i]<2.5?'온기가 퍼지는 중':'한 번 더 공명하기'):o.label}))[0]||null;}
+ function nearest(){syncRoller();return objects.filter(o=>!(o.kind==='butter'&&s().w2.butter.includes(o.i))&&!(o.id==='anchor'&&s().flags.w2_mongleDepart)&&!(o.id==='basket'&&s().flags.w2_madeleineStow)&&!(o.id==='roller'&&s().flags.w2_pretzelMill)&&near(o)).sort((a,b)=>Math.abs(a.x-p().x)-Math.abs(b.x-p().x)).map(o=>({type:'w2',object:o,label:o.id==='snow'&&s().w2.snow?'드러난 간판 · 슈슈와 이야기':o.id==='roller'?(s().w2.roller?'완성된 반죽 다리 · 기억 살펴보기':window.DREAM_W2_ROUTES?.rollerWaits(s())||'밀대 왼쪽에서 오른쪽으로 걷기'):o.id==='tables'&&s().w2.pomi?'문이 열렸어요 · 오른쪽 대기실로':o.kind==='jar'?(o.i+1)+'번 항아리 · '+(s().w2.jars[o.i]===2?'효모가 깨어났어요':s().w2.jars[o.i]===0?'공명으로 데우기':s().w2.jarHeat[o.i]<2.5?'온기가 퍼지는 중':'한 번 더 공명하기'):o.label}))[0]||null;}
  let pomiCharging=false;
  let finishing=null;
  function finish(id){const q=D.quests.find(q=>q.id===id);if(!q||finishing||s().flags[q.flag]||!current(id))return;const owner=s();finishing=id;api.dialogue('w2-'+id,()=>{finishing=null;if(s()!==owner||s().flags[q.flag]||!current(id))return;s().flags[q.flag]=true;s().light+=35;const rewards={halfRecipe:['w2Recipe',1],yeastCellar:['w2Yeast',1],porridgeEntry:['w2Entry',1],preheat:['w2Ember',1],underbakedGhost:['w2Brioche',1],twoApplications:['w2Applications',1]};if(rewards[id])api.add(...rewards[id]);if(id==='twoApplications'){s().flags.w2_completed=true;api.add('w2Madeleine',3);}api.save();api.refresh();});}
@@ -93,7 +103,7 @@ window.createDreamWorld2=function(api){
   else if(o.kind==='butter'){if(!w.butter.includes(o.i)){w.butter.push(o.i);api.add('w2Butter',1);api.save();notice('버터 결정 '+w.butter.length+' / 5');}else notice('이곳의 결정은 이미 모았어요.');}
   else if(o.id==='roller'){
    if(!current('pretzelMill'))return notice('반죽 다리가 저장고까지 이어져 있어요.');
-   if(w.butter.length<5||!gone('whipAvalanche'))return notice('버터 결정 다섯 개를 모으고 휘핑 산사태를 정화해요.');
+   const waits=window.DREAM_W2_ROUTES?.rollerWaits(s());if(waits)return notice(waits+'.');
    if(w.roller){finish('pretzelMill');return true;}
    notice('밀대 왼쪽에서 오른쪽으로 걸으면 반죽이 펴져요. 중간에 쉬어도 괜찮아요.');
   }
@@ -128,7 +138,7 @@ window.createDreamWorld2=function(api){
  }
  function resonance(){const n=nearest();return n&&['anchor','oven','jar','tables','ovenClose'].includes(n.object.kind)?interact(n.object,true):false;}
  function strike(kind){if(s().map<10)return;const w=s().w2;if(kind==='charged'&&!w.snow&&current('sugarSnowSlope')&&near(objects.find(o=>o.id==='snow'))){w.snow=true;api.save();window.DREAM_W2_ROUTES?.sync(s());notice('이름이 드러났어요! 간판을 살펴봐요. 위쪽 귀환길도 열렸어요.');}if(kind==='plunge'&&window.DREAM_W2_ROUTES?.breakSeal(s(),p())){api.save();notice('초코 층이 열렸어요. 아래로 내려가세요. '+w.cracks+' / 3');}}
- let pending=false;
+ let pending=false,wasX=0,told=0;
  function tick(dt){if(s().map<10||api.mode!=='play')return;if(s().w2.ember>0)s().w2.ember=Math.max(0,s().w2.ember-dt);
   syncRoller();
   if(s().map===16&&current('pretzelMill')&&!s().w2.roller&&s().w2.butter.length===5&&gone('whipAvalanche')){
@@ -137,6 +147,15 @@ window.createDreamWorld2=function(api){
     s().w2.rollerProgress=Math.min(500,s().w2.rollerProgress+Math.min(hero.vx,150)*Math.max(0,dt));syncRoller();hero.x=Math.min(hero.x,o.x-170);
     if(s().w2.rollerProgress>=500){s().w2.roller=true;api.save();notice('반죽 다리가 펼쳐졌어요! 밀대를 살펴보고 풍차의 기억을 이어봐요.');}
    }
+  }
+  // The rolling pin is solid until the bridge is laid: nobody walks, dashes or leaps through it from the left.
+  told=Math.max(0,told-dt);
+  if(s().map===16&&!s().w2.roller&&!s().flags.w2_pretzelMill){
+   const hero=p(),o=objects.find(o=>o.id==='roller'),edge=o.x-170,high=hero.y<=o.y+6&&hero.y>o.y-420;
+   if(high&&hero.x>edge&&hero.x<o.x+210){
+    const waits=window.DREAM_W2_ROUTES?.rollerWaits(s());if(waits&&told<=0&&hero.vx>20){told=4;notice(waits+'.');}
+    if(wasX<=edge+1){hero.x=edge;if(waits)hero.vx=Math.min(0,hero.vx);}else hero.x=Math.max(edge,hero.x-900*dt);
+   }wasX=hero.x;
   }
   if(s().map!==18)pomiCharging=false;
   if(s().map===18&&pomiCharging&&!s().w2.pomi&&current('emptyFinal')&&gone(null)){
@@ -151,14 +170,15 @@ window.createDreamWorld2=function(api){
   if(current('coldOvenAlley')&&s().w2.ovens>=4)finish('coldOvenAlley');
   window.DREAM_W2_ROUTES?.sync(s());
  }
- function hud(){if(s().map<10)return;if(s().flags.w2_completed&&!window.DREAM_W2_PREVIEW){$('questTitle').textContent='몽글 오븐 마을의 이야기를 마쳤어요!';$('questStep').textContent='15 / 15';$('questCard').querySelector('.eyebrow').firstChild.textContent='몽글 오븐 마을 · ';$('questDetail').textContent='자유 탐험 · 일반 몬스터는 다시 나타나요. 보스는 다시 나오지 않아요.';$('questCount').textContent='두 번째 밤 완료';$('questFill').style.width='100%';return;}if(window.DREAM_W2_PREVIEW?.completed(s())){$('questTitle').textContent=window.DREAM_W2_PREVIEW.journey?'몽글 오븐 마을의 이야기를 마쳤어요!':'이 지역의 길을 열었어요!';$('questStep').textContent=window.DREAM_W2_PREVIEW.journey?'15 / 15':'체험 완료';$('questCard').querySelector('.eyebrow').firstChild.textContent='몽글 오븐 마을 · ';$('questDetail').textContent=window.DREAM_W2_PREVIEW.journey?'함께 구운 기억을 간직하며 마을을 자유롭게 둘러보세요.':s().map===13?'아래쪽 길 끝 포털에서 초코 동굴로 이어가세요.':s().map===14?'동굴 아래 오른쪽 포털에서 레시피 숙성실로 이어가세요.':s().map===16?'반죽 다리 끝 포털에서 발효 저장고로 이어가세요.':s().map===17?'오른쪽 포털에서 빈 결선장으로 이어가세요.':'열린 길을 더 탐험하거나 아래 지역 체험 메뉴에서 다른 지역을 골라보세요.';$('questCount').textContent=window.DREAM_W2_PREVIEW.journey?'두 번째 밤 완료':'지역 체험 완료';$('questFill').style.width='100%';return;}const q=DREAM_WORLD2.quest(s());$('questTitle').textContent=q?.name||'다시 굽는 밤 · 순찰 완료';$('questDetail').textContent=DREAM_WORLD2.target(s())?.label||q?.description||'몽글 오븐 마을의 남은 기억을 찾아보세요.';$('questStep').textContent=(q?q.index+1:15)+' / 15';$('questCount').textContent='두 번째 밤';$('questCard').querySelector('.eyebrow').firstChild.textContent='몽글 오븐 마을 · ';$('questFill').style.width=((q?q.index:15)/15*100)+'%';if(s().w2.ember>0)$('questCount').textContent='불씨 '+Math.ceil(s().w2.ember)+'초 · 오븐 '+s().w2.ovens+'/4';}
+ function hud(){
+  if(s().map<10)return;
+  const P=window.DREAM_W2_PREVIEW,w=s().w2,q=DREAM_WORLD2.quest(s());
+  if(!P&&s().flags.w2_completed||P?.journey&&P.completed(s()))return{title:'몽글 오븐 마을의 이야기를 마쳤어요!',n:0,goal:0};
+  if(P?.completed(s()))return{title:'이 지역의 길을 열었어요!',n:0,goal:0};
+  if(w.ember>0)return{title:q?.name||'',note:'불씨 '+Math.ceil(w.ember)+'초',n:w.ovens,goal:4};
+  return{title:q?.name||'다시 굽는 밤 · 순찰 완료',n:0,goal:0};
+ }
  return{objects,nearest,interact,resonance,strike,tick,hud,finish,gone,sync:()=>window.DREAM_W2_ROUTES?.sync(s())};
 };
 
 // Keep the current instruction beside the story record; later plot titles stay hidden.
-DREAM_WORLD2.journalHTML=function(s,instruction){
- const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const q=this.quest(s),done=DREAM_WORLD2_CONTENT.quests.filter(q=>s.flags[q.flag]);
- const picture=DREAM_ART_V49.files[DREAM_CONTENT.maps[s.map].backdrop];
- return `<section class="w2-mission-record"><header style="--mission-art:url('${picture}')"><small>두 번째 밤 · 몽글 오븐 마을</small><h3>${q?esc(q.name):'함께 다시 구운 밤'}</h3><b>${done.length} / 15 이야기 완료</b></header><div class="w2-next-step"><span>지금 할 일</span><strong>${esc(instruction)}</strong><p>${q?esc(q.description):'마을을 자유롭게 둘러보거나 몽글 선착장 왼쪽 포털로 항구에 돌아가요.'}</p><small>길 찾기는 지도 · 현장의 공명과 상호작용 버튼을 확인해요.</small></div><details ${done.length?'':'hidden'}><summary>완료한 이야기 ${done.length}개</summary><ol>${done.map(q=>`<li>✓ ${esc(q.name)}</li>`).join('')}</ol></details></section>`;
-};

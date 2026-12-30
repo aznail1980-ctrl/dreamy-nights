@@ -6,7 +6,7 @@ const url='file://'+path.resolve(__dirname,'../index.html');
  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||undefined});const checks=[],errors=[];
  async function open(w,h,reduced=false){
   const p=await browser.newPage({viewport:{width:w,height:h},isMobile:w<1000,hasTouch:w<1000,reducedMotion:reduced?'reduce':'no-preference'});p.on('pageerror',e=>errors.push(e.message));
-  await p.addInitScript(()=>localStorage.setItem('dreamy-nights-opening-v1','seen'));await p.goto(url);
+  await p.addInitScript(()=>localStorage.setItem('dreamy-nights-opening-complete-v3','complete'));await p.goto(url);
   await p.waitForFunction(()=>window.DreamGame?.inspect().mode==='title'&&DreamGame.inspect().lobby.ready.popo,{},{timeout:45000});
   await p.click('#startButton');await p.waitForTimeout(500);return p;
  }
@@ -29,7 +29,7 @@ const url='file://'+path.resolve(__dirname,'../index.html');
    const overflow=await p.locator('#modal .modal-card').evaluate(e=>e.scrollWidth>e.clientWidth+2);assert(!overflow,'horizontal overflow '+w);
    await p.locator('#confirmHero').scrollIntoViewIfNeeded();const b=await p.locator('#confirmHero').boundingBox();assert(b.x>=0&&b.x+b.width<=w+1&&b.y>=0&&b.y+b.height<=h+1,'confirm bounds '+w);if(w<1000)assert(b.height>=43.9);if(w<h)assert(b.width>w*.75,'portrait action fills width');
    await p.click('#confirmHero');assert.equal(await p.evaluate(()=>DreamGame.inspect().state.active),'popo');
-   await p.reload();await p.waitForFunction(()=>DreamGame.inspect().mode==='title');await p.click('#continueButton');assert.equal(await p.evaluate(()=>DreamGame.inspect().state.active),'popo');
+   await p.reload();await p.waitForFunction(()=>DreamGame.inspect().mode==='title');await p.click('#continueButton');await p.waitForFunction(()=>DreamGame.inspect().mode!=='title');assert.equal(await p.evaluate(()=>DreamGame.inspect().state.active),'popo');
    checks.push(`${w}x${h}: profile, story, replay greeting, keyboard, disclosure, layout, confirm and saved choice`);await p.close();
   }
   const r=await open(390,844,true);await r.click('[data-hero="popo"]');await r.waitForTimeout(160);assert.equal(await r.evaluate(()=>DreamGame.inspect().lobby.choiceFrames.popo),0);

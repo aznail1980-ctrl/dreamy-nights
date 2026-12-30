@@ -43,3 +43,10 @@ window.updateDreamRegionEnemy=function(e,dt,api){
         e.x+=Math.sign(target-e.x)*Math.min(22*dt,Math.abs(target-e.x));
     }
 };
+// How far a thrown thing can still touch, from the foe: where it starts + speed x life + 42 (game.js, waves). The warning line ends there.
+window.dreamThrowReach=function(e,d){
+    if(e.variant==='tideBell')return 60+205*1.65+42;
+    if(!d)return e.type==='box'?40+330*1.65+42:0;
+    const fly=48+190*1.55+42;
+    return {fan:fly,double:fly,seed:48+175*1.52+42,wake:d.speed*(d.duration||.65)+fly}[d.pattern]||0;
+};

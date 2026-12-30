@@ -14,7 +14,7 @@ window.DREAM_AIR = {
     },
     begin(p) {
         if (p.grounded || p.climbing || p.lift || p.plunge || p.plungeUsed || p.dodgeT > 0 || p.hitT > 0) return false;
-        p.plunge = { windup: .12, age: 0, hits: [] };
+        p.plunge = { windup: .12, age: 0, hits: [], startY: p.y };
         p.plungeUsed = true; p.jumpBuffer = 0; p.coyote = 0;
         p.pendingStrike = null; p.attackT = 0; p.attackBuffer = 0; p.chargeLevel = 0;
         p.vx *= .5; p.vy = 0;
@@ -26,10 +26,10 @@ window.DREAM_AIR = {
         // stepBody applies gravity afterwards. Freeze only during the short windup.
         p.vy = p.plunge.windup > 0 ? -1950 * dt : Math.max(920, Math.min(1200, p.vy));
     },
-    canHit(p, e, oldY, size, radius, platforms, landing = false) {
+    canHit(p, e, oldY, size, radius, platforms, landing = false, wave = 100) {
         if (!p.plunge || e.dead || p.plunge.hits.includes(e.id)) return false;
         const floor = e.floorY ?? e.y;
-        if (landing) return Math.abs(e.x - p.x) < 100 + radius && Math.abs(floor - p.y) < 36 && e.y > p.y - 75;
+        if (landing) return Math.abs(e.x - p.x) < wave + radius && Math.abs(floor - p.y) < 36 && e.y > p.y - 75;
         if (p.plunge.windup > 0 || Math.abs(e.x - p.x) > 38 + radius) return false;
         // Sweep feet across the whole frame to catch small enemies at high descent speed.
         if (e.y < oldY - 12 || e.y - size * .88 > p.y + 24) return false;

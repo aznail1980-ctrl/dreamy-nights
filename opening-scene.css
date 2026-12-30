@@ -1,0 +1,41 @@
+/* The first story (opening-scene.js). Same units as dream-talk.css: 1440 x 810 on a computer, one screen pixel on a phone (.ph). */
+.dream-opening{position:absolute;inset:0;z-index:95;background:#04071a;color:#fff6e0;isolation:isolate;overflow:hidden;font-family:var(--sans,inherit)}
+.dream-opening>canvas{position:absolute;inset:0;width:100%;height:100%}
+.dream-opening .op{position:absolute;left:0;top:0;width:calc(100%/var(--hk,1));height:calc(100%/var(--hk,1));transform:scale(var(--hk,1));transform-origin:0 0;--sb:calc(var(--safe-bottom,0px)/var(--hk,1));--st:calc(var(--safe-top,0px)/var(--hk,1));--sr:calc(36px + var(--safe-right,0px)/var(--hk,1))}
+.dream-opening [hidden]{display:none!important}
+.dream-opening .shade{position:absolute;left:0;right:0;bottom:0;height:calc(150px + var(--sb));background:linear-gradient(#04071a00,#04071ae6 38%,#04071a);pointer-events:none}
+.dream-opening .cap{position:absolute;left:60px;right:60px;bottom:var(--sb);height:112px;margin:0;display:grid;place-items:center;text-align:center;font-size:26px;line-height:1.5;font-weight:500;color:#ffeccb;word-break:keep-all;pointer-events:none}
+.dream-opening button{font:inherit;color:inherit;border:0;margin:0;cursor:pointer;min-width:0;min-height:0}
+.dream-opening .ctl{position:absolute;right:var(--sr);top:calc(24px + var(--st));display:flex;gap:10px;align-items:center}
+.dream-opening .ctl button,.dream-opening .next{height:48px;padding:0 20px;display:inline-flex;align-items:center;gap:9px;font-size:16px;white-space:nowrap;background:#0b1730e6;border-radius:0;transform:skewX(-12deg)}
+.dream-opening .ctl button>*,.dream-opening .next>*{transform:skewX(12deg)}
+.dream-opening svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.dream-opening .ctl .ic{width:48px;padding:0;justify-content:center}
+.dream-opening [aria-pressed=true] .no,.dream-opening [aria-pressed=false] .on{display:none}
+.dream-opening .ctl .skip,.dream-opening .next{background:#fff3d6;color:#14233f;font-weight:700;font-size:18px}
+.dream-opening .ctl .skip{padding:0 24px;height:52px;box-shadow:0 4px 0 #c98f3a}
+.dream-opening.is-page .ctl .skip{background:#0b1730e6;color:#fff6e0;box-shadow:none;font-weight:500}
+.dream-opening button:hover{filter:brightness(1.1)}
+.dream-opening button:focus-visible{outline:3px solid #ffd35e;outline-offset:3px}
+/* the still pictures */
+.dream-opening.is-page .shade{height:calc(250px + var(--sb))}
+.dream-opening .page{position:absolute;left:96px;right:380px;bottom:calc(34px + var(--sb))}
+.dream-opening .page h2{margin:0 0 8px;font:400 30px/1.35 DreamJua,sans-serif;color:#ffe3a0;word-break:keep-all}
+.dream-opening .page p{margin:0;font-size:20px;line-height:1.6;color:#fff6e0;word-break:keep-all;text-wrap:pretty}
+.dream-opening .next{position:absolute;right:var(--sr);bottom:calc(40px + var(--sb));height:60px;padding:0 30px;font-size:20px;box-shadow:0 5px 0 #c98f3a}
+/* phone */
+.dream-opening.ph .op{--sr:calc(20px + var(--safe-right,0px)/var(--hk,1))}
+.dream-opening.ph .shade{height:calc(96px + var(--sb))}
+.dream-opening.ph .cap{height:72px;font-size:17px}
+.dream-opening.ph .ctl{top:calc(8px + var(--st));gap:8px}
+.dream-opening.ph .ctl button{height:44px;font-size:14px;padding:0 15px}
+.dream-opening.ph .ctl .ic{width:44px;padding:0}
+.dream-opening.ph .ctl .skip{font-size:16px;padding:0 18px;box-shadow:0 3px 0 #c98f3a}
+.dream-opening.ph.is-page .ctl .skip{box-shadow:none}
+.dream-opening.ph.is-page .shade{height:calc(156px + var(--sb))}
+.dream-opening.ph .page{left:calc(28px + var(--safe-left,0px)/var(--hk,1));right:228px;bottom:calc(14px + var(--sb))}
+.dream-opening.ph .page h2{font-size:19px;margin-bottom:3px}
+.dream-opening.ph .page p{font-size:14px;line-height:1.5}
+.dream-opening.ph .next{height:48px;font-size:16px;padding:0 20px;bottom:calc(18px + var(--sb));box-shadow:0 3px 0 #c98f3a}
+.dream-opening:not(.ph) .pics svg,.dream-opening.ph .pics span{display:none}
+.dream-opening.ph .ctl .pics{width:44px;padding:0;justify-content:center}

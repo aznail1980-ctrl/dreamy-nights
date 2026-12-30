@@ -4,7 +4,7 @@
  const R=window.DreamRenderer.prototype,baseSurface=R.drawSurface,baseDecorations=R.drawDecorations;
  R.drawSurface=function(p,map){
   if(!map.dungeon)return baseSurface.call(this,p,map);
-  const c=this.ctx,left=Math.max(p.x,this.r.camera-90),right=Math.min(p.x+p.w,this.r.camera+1530);
+  const c=this.ctx,left=Math.max(p.x,this.r.view.left-90),right=Math.min(p.x+p.w,this.r.view.right+90);
   if(right<=left)return;
   if(p.ground){baseSurface.call(this,p,map);return;}
   c.save();
@@ -45,13 +45,8 @@
   baseDecorations.call(this,map);
   const mission=this.C.dungeons?.[this.r.state.map];if(!mission)return;
   for(const[x,y,title,tip]of mission.signs){
-   if(x<this.r.camera-350||x>this.r.camera+1650)continue;
-   const c=this.ctx;c.save();
-   // In-world route inscriptions: small, off the walking line, no modal or extra control.
-   this.round(x-165,y-214,330,61,13,'#203a4cdd');
-   this.text(title,x,y-191,15,'#ffe2ac','center',700);
-   this.text(tip,x,y-171,11,'#d7e8e3','center',500);
-   c.restore();
+   if(x<this.r.view.left-350||x>this.r.view.right+210)continue;
+   this.plate(title,x,y-153,{sub:tip});
   }
  };
 })();

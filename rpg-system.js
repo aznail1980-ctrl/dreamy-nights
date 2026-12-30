@@ -4,15 +4,15 @@ window.createDreamRPG = function (api) {
     const C = window.DREAM_CONTENT, $ = id => document.getElementById(id), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
     const labels = { equipment: '장비', supply: '소모품', material: '재료', story: '이야기', costume: '꾸미기' }, slots = { weapon: '정화 도구', charm: '가슴 장식', keepsake: '기억 부적' };
     const extraFlags = ['cookedFirst', 'letterRead', 'readyForBoss', 'journalReturned', 'herbsDelivered', 'replyDelivered', 'beaconsRewarded', 'metBaker', 'metPost', 'bakerGift', 'bossRecovered', 'ovenInvitationRead', 'ovenParcelPacked', 'ovenRouteReady'];
-    let selectedGearUid = '', bagSlot = 'all', bagMessage = '', bagUpgradeOpen = false;
-    let selection = 'baton', bagTab = 'equipment', bagGrade = 'all', mini = null, loot = [], lootNotices = [], comboTime = 0, combo = 0;
+    let selection = '', bagTab = 'equipment', bagNote = '', mini = null, ware = 'cookie', wares = 1, gifts = [], giftTime = 0, shone = -99, comboTime = 0, combo = 0;
     const state = () => api.state, own = id => state()?.rpg.inventory[id] || 0;
-    const regionUI=window.createDreamRegionUI({C,api,state,own,add,take,icon,bag});
-    const equipmentUI=window.createDreamEquipmentUI({C,api,state,stats,icon,bag});
-    const gearUI=window.createDreamGearUI({C,G,api,state,icon,bag,details:equipmentUI.details});
-    const petUI=window.createDreamPetUI({api,state,own,take,details:equipmentUI.details});
+    const U=window.DREAM_BENCH,regionUI=window.createDreamRegionUI({C,api,state,own,add,take,icon});
+    const equipmentUI=window.createDreamEquipmentUI({C,api,state,stats,icon});
+    const gearUI=window.createDreamGearUI({C,G,api,state,icon});
+    const petUI=window.createDreamPetUI({api,state,own,take});
+    Object.assign(U.go,{bag:()=>bag(),up:()=>gearUI.open('','upgrade'),off:()=>gearUI.open('','dismantle'),make:()=>regionUI.workshop(),cook:()=>cook(false)});
     function initialize(s) {
-        loot=[];lootNotices=[];
+        gifts = [];
         extraFlags.forEach(f => s.flags[f] = false);
         s.version = 2;
         s.rpg = { inventory: { baton: 1, rookieBadge: 1, cookie: 3 }, equipment: { weapon: 'baton', charm: 'rookieBadge', keepsake: null }, accepted: [], gathered: [], opened: [], beacons: [], resonance: 0, protection: 0, stats: { hits: 0, bestCombo: 0, perfectDodges: 0, cooked: 0 } };
@@ -92,7 +92,7 @@ window.createDreamRPG = function (api) {
                     result[k] += v;
             }
         const a=state()?.growth?.attributes;
-        if(a){result.hp+=a.heart||0;result.attack+=(2+result.attack)*(a.power||0)*.04;result.skill+=(7+result.skill)*(a.focus||0)*.05;}
+        if(a){result.hp+=a.heart||0;result.attack+=(2+result.attack)*(a.power||0)*.125;result.skill+=(7+result.skill)*(a.focus||0)*.05;}
         return result;
     }
     function add(id, qty = 1, notify = true) {
@@ -124,7 +124,7 @@ window.createDreamRPG = function (api) {
         const regionIndex=C.regionIcons?.[kind];
         if(regionIndex!==undefined){
             const spec=window.DREAM_REGION_ART.regionItems,b=spec.frames[regionIndex];
-            return `<svg class="item-art" width="${size}" height="${size}" viewBox="${b.join(' ')}" aria-hidden="true"><image href="assets/regionItemsV415.png" width="${spec.size[0]}" height="${spec.size[1]}"/></svg>`;
+            return `<svg class="item-art" width="${size}" height="${size}" viewBox="${b.join(' ')}" aria-hidden="true"><image href="assets/regionItemsV415.webp" width="${spec.size[0]}" height="${spec.size[1]}"/></svg>`;
         }
         const wearable = window.DREAM_WEAR.icons[kind];
         if (wearable) {
@@ -135,69 +135,51 @@ window.createDreamRPG = function (api) {
         kind = aliases[kind] || kind;
         return `<img class="item-art" src="assets/item-${kind}.webp" width="${size}" height="${size}" alt="" loading="lazy">`;
     }
-    function bag(tab = bagTab, id = selection, grade = bagGrade, slot = bagSlot) {
+    // What is carried: gear one by one, snacks, and everything gathered.
+    function bag(tab = bagTab, id = selection) {
         if (api.mode === 'modal' && api.modalKind === 'bag' && tab === 'toggle') { api.closeModal(); return; }
-        if (api.mode !== 'play' && !(api.mode === 'modal' && ['bag','characterDetail','regionGuide','regionWorkshop','wardrobe','gearWorkshop','gearConfirm'].includes(api.modalKind))) return;
-        if (['toggle','all'].includes(tab)) { tab='equipment'; grade='all'; slot='all'; }
-        if (tab==='story') tab='material';
-        if (tab!==bagTab) { slot=arguments.length<4?'all':slot; bagMessage=''; bagUpgradeOpen=false; }
-        bagSlot=tab==='equipment'&&Object.hasOwn(slots,slot)?slot:'all';bagTab=tab;bagGrade=grade;
-        const matches=type=>tab==='material'?['material','story'].includes(type):type===tab;
-        const ids=Object.keys(C.items).filter(k=>own(k)>0&&matches(C.items[k].type)&&(grade==='all'||C.items[k].grade===grade)&&(bagSlot==='all'||C.items[k].slot===bagSlot));
-        // After the last snack, keep the empty result visible; do not silently select another food.
-        if(!ids.includes(id)&&!(id===selection&&C.items[id]?.type==='supply'&&bagMessage))id=ids[0]||null;
-        if(id!==selection){bagMessage='';bagUpgradeOpen=false;}selection=id;
-        const copies=state().rpg.gear.filter(g=>g.itemId===id);
-        const chosen=copies.find(g=>g.uid===selectedGearUid)||copies.find(g=>Object.values(state().rpg.equippedUids).includes(g.uid))||[...copies].sort((a,b)=>b.level-a.level)[0];
-        selectedGearUid=chosen?.uid||'';
-        const it=C.items[id],equipped=chosen&&Object.values(state().rpg.equippedUids).includes(chosen.uid);
-        const html=window.DREAM_BAG_VIEW({C,G,icon,s:state(),own,tab,id,ids,grade,slot:bagSlot,slots,chosen,copies,equipped,stats:stats(),maxHP:api.maxHP(),level:api.level(),summary:equipmentUI.summary,comparison:equipmentUI.comparison,notice:bagMessage,upgradeOpen:bagUpgradeOpen});
-        api.openModal('bag','내 가방',html,'먼저 물건을 고르고, 하고 싶은 일을 눌러요');
-        const reveal=()=>window.DreamKit?.detail(true,`[data-item="${id}"]`);
-        const redraw=()=>{bag(tab,id);reveal();};
-        const changed=message=>{bagMessage=message;api.save();api.refresh();api.sound('stamp');redraw();};
-        $('bagListBack').onclick=()=>window.DreamKit?.detail(false);
-        $('bagGrade').onchange=e=>{bagMessage='';bagUpgradeOpen=false;bag(tab,null,e.target.value);};
-        if($('bagSlot'))$('bagSlot').onchange=e=>{bagMessage='';bagUpgradeOpen=false;bag(tab,null,grade,e.target.value);};
-        $('bagDetails').onclick=equipmentUI.details;
-        if($('bagReturnCharacter'))$('bagReturnCharacter').onclick=equipmentUI.details;
-        $('gearWorkshop').onclick=()=>gearUI.open(chosen?.uid,'dismantle');
-        $('dropGuide').onclick=dropGuide;$('regionGuide').onclick=regionUI.guide;
-        if($('materialRecipes'))$('materialRecipes').onclick=regionUI.workshop;
-        if($('gearCopy'))$('gearCopy').onchange=e=>{selectedGearUid=e.target.value;bagMessage='';bagUpgradeOpen=false;redraw();};
-        api.preview($('bagHeroPreview'));if($('bagWornPreview'))api.preview($('bagWornPreview'));
-        document.querySelectorAll('[data-bag-tab]').forEach(b=>b.onclick=()=>{bagMessage='';bagUpgradeOpen=false;bag(b.dataset.bagTab,null,'all','all');document.querySelector(`[data-bag-tab="${b.dataset.bagTab}"]`)?.focus({preventScroll:true});});
-        document.querySelectorAll('[data-item]').forEach(b=>b.onclick=()=>{bagMessage='';bagUpgradeOpen=false;bag(tab,b.dataset.item);window.DreamKit?.detail(true,`[data-item="${b.dataset.item}"]`);});
-        document.querySelectorAll('[data-bag-equipped]').forEach(b=>b.onclick=()=>{
-            const slot=b.dataset.bagEquipped,g=G.equipped(state().rpg,slot);bagMessage='';bagUpgradeOpen=false;selectedGearUid=g?.uid||'';
-            bag('equipment',g?.itemId,'all',slot);if(g)window.DreamKit?.detail(true,`[data-bag-equipped="${slot}"]`);
-        });
-        if($('equipItem'))$('equipItem').onclick=()=>{if(!chosen||!G.equip(state().rpg,chosen.uid))return;state().hp=Math.min(state().hp,api.maxHP());changed(G.name(chosen)+'을 지금 쓰고 있어요!');};
-        if($('unequipItem'))$('unequipItem').onclick=()=>{G.unequip(state().rpg,it.slot);state().hp=Math.min(state().hp,api.maxHP());changed('장비를 벗어서 가방에 넣었어요.');};
-        if($('wearBagLook'))$('wearBagLook').onclick=()=>{
-            if(!it.cosmeticSlot||own(id)<1)return;
-            const worn=state().world.look[it.cosmeticSlot]===id;state().world.look[it.cosmeticSlot]=worn?null:id;
-            changed(worn?'벗어서 가방에 넣었어요.':it.name+'을 입었어요!');
-        };
-        if($('useItem'))$('useItem').onclick=()=>{const used=use(id);bagMessage=used?it.name+' 1개를 썼어요. '+own(id)+'개 남았어요.':'지금은 회복 효과가 충분해요. 간식은 그대로예요.';redraw();};
-        if($('bagUpgrade'))$('bagUpgrade').onclick=()=>{bagUpgradeOpen=true;bagMessage='';redraw();};
-        if($('bagUpgradeCancel'))$('bagUpgradeCancel').onclick=()=>{bagUpgradeOpen=false;redraw();};
-        if($('bagUpgradeConfirm')){
-            const uid=chosen.uid,expected=chosen.level;
-            $('bagUpgradeConfirm').onclick=()=>{
-                if(!(state().flags.metLumen||state().flags.completed))return;
-                const live=G.find(state().rpg,uid);
-                if(!G.upgrade(state().rpg,uid,expected)){bagMessage='장비나 재료가 바뀌었어요. 다시 확인해주세요.';redraw();return;}
-                bagUpgradeOpen=false;state().hp=Math.min(state().hp,api.maxHP());changed(G.name(live)+'! 한 단계 더 강해졌어요.');
-            };
+        if (api.mode !== 'play' && !(api.mode === 'modal' && ['bag', 'characterDetail', 'regionWorkshop', 'gearWorkshop', 'cook', 'dropGuide'].includes(api.modalKind))) return;
+        if (tab === 'toggle' || !['equipment', 'supply', 'material'].includes(tab)) tab = 'equipment';
+        if (tab !== bagTab || api.modalKind !== 'bag') bagNote = '';
+        bagTab = tab;
+        const s = state(), r = s.rpg, gear = tab === 'equipment', kinds = tab === 'material' ? ['material', 'story'] : ['supply'], has = k => C.items[k]?.type === 'supply' && bagNote && k === id; // the last snack eaten stays in sight
+        const list = gear ? gearUI.sorted() : Object.keys(C.items).filter(k => kinds.includes(C.items[k].type) && (own(k) > 0 || has(k)));
+        const g = gear ? G.find(r, id) || list.find(x => x.itemId === id) || list[0] : null; id = gear ? g?.uid : list.includes(id) ? id : list[0]; selection = id;
+        const it = C.items[gear ? g?.itemId : id], redraw = () => bag(tab, id), done = (note, sound = 'equip') => { bagNote = note; s.hp = Math.min(s.hp, api.maxHP()); api.save(); api.refresh(); api.sound(sound); redraw(); };
+        const cells = gear ? list.map(x => gearUI.cell(x, { sel: x === g })) : list.map(k => ({ id: k, icon: icon(C.items[k].icon, 96), sel: k === id, tag: C.items[k].type === 'story' ? '' : U.count(own(k)), label: `${C.items[k].name} ${own(k)}개` }));
+        let detail = `<h1>아직 비어 있어요</h1><p class="read sh">${tab === 'supply' ? '마들렌의 찬장에서 간식을 사거나, 함께 도시락을 구워요.' : '꿈길을 걸으며 모아 봐요.'}</p>`;
+        if (gear && it) {
+            const now = G.equipped(r, it.slot), on = now === g;
+            detail = `${U.kind(it.grade, slots[it.slot])}${U.named(it.name, g.level ? '+' + g.level : '')}${on ? gearUI.lines(G.stats(g)) : gearUI.lines(G.stats(now), G.stats(g))}
+                ${bagNote || !on ? `<p class="read sh">${bagNote || (now ? `쓰면 ‘${G.name(now)}’와 바뀌어요.` : '비어 있는 자리에 바로 쓸 수 있어요.')}</p>` : ''}${on ? U.now('쓰는 중') : U.gold('equipItem', '이 장비 쓰기')}
+                <div class="row0">${U.pill('id="bagUpgrade"', '강화')}${U.pill('id="bagLock"', U.mark('lock') + (g.locked ? '잠금 풀기' : '잠그기'), { on: g.locked })}${on && it.slot !== 'weapon' ? U.pill('id="unequipItem"', '벗기') : ''}</div><p class="sm sh">${it.lore}</p>`;
+        } else if (it?.type === 'supply') {
+            const full = s.hp >= api.maxHP() && (!it.shield || r.protection > 0) && (!it.resonance || r.resonance >= 100), left = own(id);
+            detail = `<p class="kind">간식 · ${left}개</p><h1>${it.name}</h1><p class="read sh">${it.effect}</p>${U.row('지금 마음', Number(s.hp.toFixed(1)) + ' / ' + api.maxHP())}${bagNote ? `<p class="read sh">${bagNote}</p>` : ''}
+                ${U.why(!left ? '다 먹었어요.' : full ? '지금은 충분해요. 간식은 그대로 있어요.' : '')}${U.gold('useItem', /tea/i.test(id) ? '마시기' : '먹기', !left || full)}<p class="sm sh">${it.lore}</p>`;
+        } else if (it) {
+            const parts = C.regionRecipes.filter(x => x.cost[id]), baked = ['moonFlour', 'honey'].includes(id);
+            detail = `<p class="kind">${it.type === 'story' ? '이야기 속 물건' : '재료 · ' + own(id) + '개'}</p><h1>${it.name}</h1><p class="read sh">${it.effect}</p><p class="sm sh">${it.lore}</p>${parts.length || baked ? `<div class="row0">${parts.length ? U.pill('id="materialRecipes"', '이 재료로 만들기') : ''}${baked ? U.pill('data-sub="cook"', '도시락 굽기') : ''}</div>` : ''}`;
         }
+        U.show(api, 'bag', '가방', {
+            sub: 'bag', hold: it ? icon(it.icon, 366) : '', detail, redraw, scene: { h: s.active, grade: gear ? it?.grade : '' },
+            html: U.filters('bag-tab', [['equipment', '장비'], ['supply', '간식'], ['material', '모은 물건']], tab) + U.cells('item', '물건', cells, '', 12) + U.purse(s.light, r.fragments) + `<button type="button" class="link odds" id="dropGuide">물건이 나올 확률</button>`,
+            on: { 'bag-tab': k => bag(k, ''), item: k => { bagNote = ''; bag(tab, k); } },
+            click: {
+                dropGuide, materialRecipes: () => regionUI.workshop(id), bagUpgrade: () => gearUI.open(g.uid, 'upgrade'), bagLock() { gearUI.lock(g); redraw(); },
+                equipItem() { if (G.equip(r, g.uid)) done('이제 이 장비를 써요.'); },
+                unequipItem() { G.unequip(r, it.slot); done('벗어서 가방에 넣었어요.'); },
+                useItem() { if (use(id)) { bagNote = `잘 먹었어요. ${own(id)}개 남았어요.`; U.burst(); } redraw(); }
+            }
+        });
     }
     function dropGuide() {
-        api.openModal('dropGuide', '어둑이의 레벨과 발견할 보물', `<p>어둑이를 정화할 때 재료와 장비를 각각 추첨해요. 높은 레벨일수록 장비 발견 확률과 좋은 등급의 확률이 올라갑니다.</p><div class="grade-legend">${Object.values(C.grades).reverse().map(g => `<span style="--grade:${g.color}">${g.symbol} ${g.name}</span>`).join('')}</div><table class="drop-table"><thead><tr><th>몬스터 레벨</th><th>장비 획득</th><th>저급</th><th>일반</th><th>레어</th><th>유니크</th></tr></thead><tbody>${C.lootBands.map(b => `<tr><td>Lv. ${b.min}–${b.max === 99 ? '9' : b.max}</td><td>${(C.dropProfile({ level: b.min }).gearChance * 100).toFixed(1)}–${(C.dropProfile({ level: Math.min(b.max, 9) }).gearChance * 100).toFixed(1)}%</td>${Object.values(b.weights).map(v => `<td>${v}%</td>`).join('')}</tr>`).join('')}<tr><td>먼지대장</td><td>100%</td><td>0%</td><td>0%</td><td>70%</td><td>30%</td></tr></tbody></table><p class="drop-note">등급 확률은 <b>장비를 획득했을 때</b>의 비율입니다. 예: Lv. 7의 유니크 장비 확률은 27.5% × 10% = 2.75%예요. 재료는 별도로 추첨하며 아무 아이템도 나오지 않을 수 있습니다.</p><p>편지 조각처럼 이야기에 꼭 필요한 단서는 정해진 어둑이에게서 반드시 나와요. 같은 이름의 장비도 강화 단계는 각각 다를 수 있어요. 가방에서 개별 장비를 선택해 비교해주세요.</p><button id="backToBag" class="primary">가방으로 돌아가기</button>`, 'FIND SOMETHING WORTH KEEPING');
-        $('backToBag').onclick = () => {
-            api.closeModal();
-            bag();
-        };
+        const pct = n => (n * 100).toFixed(1), chance = level => C.dropProfile({ level }).gearChance;
+        U.show(api, 'dropGuide', '물건이 나올 확률', {
+            scene: { h: state().active }, redraw: dropGuide, back: () => (bag(), true), detail: '',
+            over: U.ask('물건이 나올 확률', `<p>어둑이가 강할수록 장비가 더 잘, 더 좋은 등급으로 나와요.</p><table class="odds"><thead><tr><th>어둑이</th><th>장비가 나올 확률</th><th>저급</th><th>일반</th><th>레어</th><th>유니크</th></tr></thead><tbody>${C.lootBands.map(b => `<tr><td>Lv. ${b.min}~${Math.min(b.max, 9)}</td><td>${pct(chance(b.min))}~${pct(chance(Math.min(b.max, 9)))}%</td>${Object.values(b.weights).map(v => `<td>${v}%</td>`).join('')}</tr>`).join('')}<tr><td>먼지대장</td><td>100%</td><td>0%</td><td>0%</td><td>70%</td><td>30%</td></tr></tbody></table><p class="sm">등급은 장비가 나왔을 때의 비율이에요. 재료는 따로 나와요. 편지 조각처럼 이야기에 꼭 필요한 것은 정해진 어둑이에게서 반드시 나와요.</p>`, U.gold('backToBag', '가방으로')),
+            click: { backToBag: () => bag() }
+        });
     }
     function use(id) {
         const item = C.items[id];
@@ -213,8 +195,8 @@ window.createDreamRPG = function (api) {
         if (item.shield)
             s.rpg.protection = 1;
         if (item.resonance)
-            s.rpg.resonance = clamp(s.rpg.resonance + item.resonance, 0, 100);
-        api.sound('memory');
+            gainResonance(item.resonance, 1);
+        api.sound('heal');
         api.toast(item.name + ' · 마음을 든든하게 채웠어요');
         api.save();
         api.refresh();
@@ -243,44 +225,76 @@ window.createDreamRPG = function (api) {
     function rewardKill(enemy, revealDelay = 0) {
         revealDelay=Math.max(0,Math.min(3,Number(revealDelay)||0));
         petProgress('enemy',enemy.id);
-        if(window.DREAM_W2_PATROL?.record(state(),enemy))api.toast('선택 순찰 · '+DREAM_W2_PATROL.label(state()),4);
-        const rewards = C.rollDrops(enemy, state().map);
-        for (const [id, n] of rewards) {
-            add(id, n, false);
-            loot.push({ grade: C.items[id].grade, id, count: n, icon: C.items[id].icon, name: C.items[id].name, x: enemy.x + (rewards.findIndex(v => v[0] === id) - (rewards.length - 1) / 2) * 64, y: enemy.y - 60, originY: enemy.y - 60, age: -revealDelay, map:state().map, duration: 2.7 });
+        if (window.DREAM_W2_PATROL?.record(state(), enemy)) api.toast('선택 순찰 · ' + window.DREAM_W2_PATROL.label(state()), 4);
+        // The first stamp gives the shore baton; until then it must not turn up on the sand.
+        const rewards = C.rollDrops(enemy, state().map).filter(([id]) => id !== 'shoreBaton' || state().claimed.includes(0));
+        for (const [id, n] of rewards) add(id, n, false);
+        if (!rewards.length) return;
+        const rows = rewards.map(([id, count]) => ({ id, count, rank: C.items[id].slot ? RANK[C.items[id].grade] || 1 : 0 })).sort((a, b) => b.rank - a.rank);
+        gifts.push({ rows, rank: rows[0].rank, icon: C.items[rows[0].id].icon, grade: C.items[rows[0].id].grade, name: C.items[rows[0].id].name, from: (C.regionCreatures?.[enemy.variant] || C.creatures[enemy.type])?.name || '', x: enemy.x, y: enemy.floorY ?? enemy.y, map: state().map, age: -revealDelay, look: 0, fly: null });
+    }
+    // What a freed friend gives: it rises on a thread of dream, stays a moment and bends over to the keeper. The bag had it at the blow; only this picture waits.
+    // One great thing at a time, the finest show once in 20 seconds. Play never waits for it: a blow, or a foe about to strike, sends it on its way at once; the finest is seen for .8 of a second first.
+    const RANK = { rare: 2, unique: 3 }, HOLD = [.85, .85, 1.05, 1.5], FLY = .35;
+    const up = l => l.age > 0 && l.fly === null;
+    function hurryGifts() {
+        for (const l of gifts) if (up(l)) {
+            l.brief = true;
+            if (l.look === 3 && l.age < .8) continue;
+            if (l.look) api.quiet?.('gear', .12);
+            l.fly = 0;
         }
-        if (!rewards.length)
-            return;
-        const notice={map:state().map,x:enemy.x,y:enemy.y,delay:revealDelay,rewards};
-        if(revealDelay>0)lootNotices.push(notice);else revealLoot(notice);
     }
-    function revealLoot(notice){
-        if(notice.map!==state().map)return;
-        api.sound(notice.rewards.some(([id]) => C.items[id].grade === 'unique') ? 'clear' : 'loot');
-        api.spark(notice.x,notice.y-45,40,'#fff0b1',280);
-        if(api.mode==='play')api.toast(notice.rewards.map(([id,n])=>C.items[id].name+' +'+n).join(' · '),2.2);
+    function moveGifts(dt) {
+        giftTime += dt;
+        for (const l of gifts) if (l.map !== state().map) Object.assign(l, { map: state().map, age: 1, look: 0, fly: 1 }); // left behind: only the card comes along
+        const born = [];
+        for (const l of gifts) { const was = l.age; l.age += dt; if (was <= 0 && l.age > 0) { if (api.band) l.age = 0; else born.push(l); } } // not under a band of words
+        for (const l of born.sort((a, b) => b.rank - a.rank)) {
+            const great = gifts.find(o => o.look && up(o) && Math.abs(o.x - l.x) < 700);
+            if (great && great.look >= l.rank) { great.rows.push(...l.rows); l.fly = 1; l.rows = null; continue; } // the rest of a crowd goes on its card
+            const look = api.mode !== 'play' || l.rank < 2 ? 0 : l.rank === 3 && giftTime - shone < 20 ? 2 : l.rank, other = gifts.find(o => o.look && up(o) && o !== l);
+            if (!look || other && other.look >= look) continue;
+            if (other) other.fly = 0;
+            l.look = look; if (look === 3) shone = giftTime;
+            api.sound(look === 3 ? 'gearUnique' : 'gearRare');
+        }
+        if (gifts.some(up) && api.enemies.some(e => !e.dead && Math.abs(e.x - api.player.x) < 700 && (e.windup > 0 || e.action === 'strike' || e.phase === 'warn')) || gifts.some(l => l.brief && up(l) && l.age >= .8)) hurryGifts();
+        let come = false;
+        for (const l of gifts) {
+            if (l.fly === null) { if (l.age > 0 && l.age >= HOLD[l.look]) l.fly = 0; continue; }
+            if ((l.fly += dt / FLY) < 1) continue;
+            if (!l.rows) continue;
+            come = true;
+            api.got?.(l.rows.map(({ id, count, rank }) => { const it = C.items[id]; return { id, count, rank, name: it.name, icon: icon(it.icon, 70), kind: rank ? U.kind(it.grade, slots[it.slot]) : '' }; }));
+        }
+        if (come) { api.fx(api.player.x, api.player.y - 65, 'pickup'); api.sound('loot'); }
+        gifts = gifts.filter(l => !(l.fly >= 1));
     }
-    function gainResonance(n) {
-        state().rpg.resonance = clamp(state().rpg.resonance + n * (1 + stats().resonance), 0, 100);
+    function gainResonance(n, times = 1 + stats().resonance) {
+        const r = state().rpg, before = r.resonance;
+        r.resonance = clamp(before + n * times, 0, 100);
+        if (before < 100 && r.resonance >= 100) api.sound('gaugeFull');
     }
-    function hit() {
-        comboTime = 2.2;
+    function hit(gauge) {
+        comboTime = 2.5;
         combo++;
+        hurryGifts();
         state().rpg.stats.hits++;
         state().rpg.stats.bestCombo = Math.max(state().rpg.stats.bestCombo, combo);
-        gainResonance(6);
+        gainResonance(gauge);
     }
     function perfectDodge() {
         state().rpg.stats.perfectDodges++;
         gainResonance(24);
         api.floatText('찰나의 회피!', api.player.x, api.player.y - 210, '#ffe6a7');
-        api.sound('tag');
+        api.sound('dodgePerfect');
     }
     function absorb() {
         if (state().rpg.protection) {
             state().rpg.protection = 0;
             api.toast('도시락의 온기가 한 번 지켜줬어요!');
-            api.sound('memory');
+            api.sound('note');
             api.save();
             return true;
         }
@@ -293,19 +307,13 @@ window.createDreamRPG = function (api) {
         }
         state().rpg.resonance = 0;
         api.player.invincible = 1.2;
-        api.player.attackT = .5;
+        api.player.attackT = .5; api.player.attackFacing = api.player.facing;
+        window.DREAM_BODY.begin(api.player, 'burst');
         state().hp = Math.min(api.maxHP(), state().hp + 1);
-        api.ring(api.player.x, api.player.y - 80, 520, '#ffdf94');
-        api.spark(api.player.x, api.player.y - 80, 80, '#f8dcff', 550);
-        api.sound('playerBurst');
         const burstFeedback = window.DREAM_COMBAT.profile(state(), 'burst');
-        api.fx?.(api.player.x, api.player.y - 80, burstFeedback);
-        for (const e of api.enemies) {
-            if (api.mode !== 'play')
-                break;
-            if (!e.dead && Math.abs(e.x - api.player.x) < 540 && Math.abs(e.y - api.player.y) < 160)
-                api.hit(e, 18 + stats().skill, 'skill', burstFeedback);
-        }
+        api.fx(api.player.x, api.player.y, 'burst', { feedback: burstFeedback });
+        api.slowMotion(.45, .6);
+        api.cast(window.DREAM_PROGRESS.burst, burstFeedback, stats().skill);
         api.say((window.DREAM_PROGRESS?.names[state().active].burst||'공명 정화')+'—!', 3, state().active === 'ari' ? '아리' : '포포');
         api.save();
     }
@@ -354,8 +362,11 @@ window.createDreamRPG = function (api) {
                 api.memory('pomi');
                 accept('beacons');
                 api.save();
-                api.say('캐릭터 수첩에서 꿈빛 성장을 골라보렴. 항구에서는 무료로 다시 배울 수 있단다.',5);
-                api.toast('캐릭터 → 꿈빛 성장 · 되찾은 기억으로 새 기술을 배워요!',5);
+                // The recorded world primer (three lines) follows the first meeting.
+                api.dialogue('worldPrimer', () => {
+                    api.guide('먼저 마들렌 아주머니께 도시락을 부탁하러 가자!');
+                    api.toast(window.matchMedia?.('(pointer:coarse)').matches ? '새 기술을 배울 수 있어요 · 왼쪽 위 얼굴 → 기술' : '새 기술을 배울 수 있어요 · U', 4);
+                });
             });
             return;
         }
@@ -381,16 +392,16 @@ window.createDreamRPG = function (api) {
         npcMenu(id);
     }
     function choice(id, title, subtitle, enabled = true) {
-        return `<button class="npc-choice" data-npc-action="${id}" ${enabled ? '' : 'disabled'}><span><b>${title}</b><small>${subtitle}</small></span><i>↗</i></button>`;
+        return `<button type="button" class="opt press" data-npc-action="${id}"${enabled ? '' : ' disabled'}><span><b>${title}</b><small>${subtitle}</small></span></button>`;
     }
     function npcMenu(id) {
         const s = state(), n = C.npcs[id];
         let choices = choice('petNursery','작은 꿈 친구들을 만나고 싶어요.','꿈의 알 선택 · 부화 · 펫 성장') + choice('gearWorkshop','기억 수선대를 이용할게요.','남는 장비 분해 · 꿈빛 잔해물로 장비 강화') + choice('regionWorkshop','지역 재료로 만들고 싶어요.','순찰 간식 3종 · 항구 기념 장비 3종'), message = n.greeting;
         const bridge=C.chapterBridge?.next(s);
         if(bridge?.npc===id)choices=choice('ovenContinue',bridge.label,'첫 밤의 후일담 · 몽글 오븐 마을 출항 준비')+choices;
-        if(s.flags.ovenRouteReady)message='“몽글 마을로 출항할 준비가 끝났어요. 루멘의 출항 메뉴 또는 항구 맨 아래층 왼쪽 몽글 항로 포털에서 떠날 수 있어요.”';
+        if(s.flags.ovenRouteReady)message='“몽글 오븐 마을로 출항할 준비가 끝났어요. 루멘의 출항 메뉴 또는 항구 맨 아래층 왼쪽 몽글 항로 포털에서 떠날 수 있어요.”';
         if (id === 'lumen') {
-            if(s.flags.ovenRouteReady && C.exits[2].some(e=>e.to===10))choices=choice('mongleDepart','몽글 마을로 출항하기','준비 완료 · 몽글 선착장으로 이동')+choices;
+            if(s.flags.ovenRouteReady && C.exits[2].some(e=>e.to===10))choices=choice('mongleDepart','몽글 오븐 마을로 출항하기','준비 완료 · 몽글 선착장으로 이동')+choices;
             if (s.flags.letterRead && !s.flags.readyForBoss)
                 choices += choice('truth', '반장님, 이 편지를 봐주세요.', '뒤뚱이 이어 붙인 편지의 주인을 만나요.');
             if (own('oldJournal') && !s.flags.journalReturned)
@@ -418,7 +429,8 @@ window.createDreamRPG = function (api) {
             if (s.flags.letterRead)
                 message = '“마음은 늦게라도 전할 수 있어요. 반장님에게도 꼭 보여주세요.”';
         }
-        api.openModal('npc', n.name, `<div class="npc-dialog-layout"><div class="npc-illustration"><img src="assets/${n.image}.webp" alt="${n.name}"><span>${n.role}</span></div><div class="npc-services"><p class="npc-quote">${message}</p><div class="npc-responses">${choices || '<p>오늘도 좋은 순찰이 되길 바라요.</p>'}</div><div class="npc-service-note">${id === 'madeleine' ? '별잎 채집과 요리는 언제든 이어 할 수 있어요.' : id === 'post' ? '필요한 물건은 순찰 가방 I에서 확인해요.' : '수첩 N에서 마을 사람들의 부탁도 확인해요.'}</div></div></div>`, 'PEOPLE OF THE SLEEPING HARBOR');
+        window.DREAM_WINDOWS.size();
+        window.DREAM_WINDOWS.show(api, 'npc', n.name, `<div class="talker l"><p class="kind">${n.role}</p><h1>${n.name}</h1><p class="jua say">${message}</p></div><div class="opts r" role="group" aria-label="${n.name}에게 부탁하기">${choices}</div>`, { scene: { h: s.active, who: id, bg: 'town' }, redraw: () => npcMenu(id) });
         document.querySelectorAll('[data-npc-action]').forEach(b => b.onclick = () => npcAction(id, b.dataset.npcAction));
     }
     function npcAction(id, action) {
@@ -462,7 +474,7 @@ window.createDreamRPG = function (api) {
             take('dreamDust', 8);
             take('thread', 2);
             add('stellarBaton');
-            api.sound('stamp');
+            api.sound('equip');
             api.save();
             npcMenu(id);
         }
@@ -526,64 +538,59 @@ window.createDreamRPG = function (api) {
         api.refresh();
     }
     function shop() {
-        const s = state(), prices = { cookie: 10, moonFlour: 5, honey: 8 };
-        api.openModal('shop', '마들렌의 순찰 찬장', `<div class="shop-balance">보유 꿈빛 <b>✧ ${s.light}</b></div><div class="shop-items">${Object.entries(prices).map(([id, price]) => `<article>${icon(C.items[id].icon, 67)}<h3>${C.items[id].name}</h3><p>${C.items[id].effect}</p><small>가방에 ${own(id)}개</small><button class="primary" data-buy="${id}" ${s.light < price ? 'disabled' : ''}>✧ ${price} · 교환</button></article>`).join('')}</div>`, 'A LITTLE PREPARATION');
-        document.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => {
-            const id = b.dataset.buy, cost = prices[id];
-            if (!cost || s.light < cost)
-                return;
-            s.light -= cost;
-            add(id, 1, false);
-            api.sound('stamp');
-            api.save();
-            shop();
-            api.refresh();
+        const s = state(), prices = { cookie: 10, moonFlour: 5, honey: 8, fragment: 10 }, dust = ware === 'fragment', price = prices[ware], have = id => id === 'fragment' ? s.rpg.fragments : own(id);
+        const thing = id => id === 'fragment' ? { name: '꿈빛 잔해물', icon: 'dust', effect: '장비를 한 단계 더 다듬을 때 써요.' } : C.items[id], it = thing(ware), most = Math.max(1, Math.min(99, Math.floor(s.light / price), dust ? 99 : 999 - own(ware)));
+        wares = clamp(wares, 1, most);
+        const no = s.light < price ? `꿈빛이 ${price - s.light} 모자라요.` : !dust && own(ware) >= 999 ? '더 담을 자리가 없어요.' : '';
+        U.show(api, 'shop', '마들렌의 찬장', {
+            hold: icon(it.icon, 366), scene: { h: s.active, bg: 'town', who: 'madeleine', up: .06 }, redraw: shop, focus: undefined,
+            html: `<div class="ptitle l"><h1>마들렌의 찬장</h1></div>${U.purse(s.light, s.rpg.fragments)}<div class="tiles wares"${window.DREAM_WINDOW_UI.at({ i: 3 })}>${Object.entries(prices).map(([id, n]) => `<button type="button" class="tile press${id === ware ? ' sel' : ''}" data-ware="${id}" aria-pressed="${id === ware}"><i>${icon(thing(id).icon, 84)}</i><span class="t"><span>${thing(id).name}</span><small class="num">꿈빛 ${n}</small></span></button>`).join('')}</div>`,
+            detail: `<p class="kind">지금 ${have(ware)}개</p><h1>${it.name}</h1><p class="read sh">${it.effect}</p><div class="qty">${U.pill('data-qty="-1"', '−', { off: wares <= 1, label: '하나 빼기' })}<b class="num">${wares}개</b>${U.pill('data-qty="1"', '+', { off: wares >= most, label: '하나 더' })}</div>${U.why(no)}${U.gold('buyWare', `꿈빛 ${price * wares} · 사기`, !!no)}`,
+            on: { ware: id => { ware = id; wares = 1; shop(); }, qty: d => { wares += +d; shop(); } },
+            click: { buyWare() {
+                const n = wares, name = it.name;
+                if (U.busy() || s.light < price * n || (dust ? s.rpg.fragments + n > 100000000 : own(ware) + n > 999)) return;
+                s.light -= price * n;
+                if (dust) s.rpg.fragments += n; else add(ware, n, false);
+                wares = 1; api.save(); api.refresh(); api.sound('loot'); U.burst(); shop();
+            } }
         });
     }
-    function cook() {
-        if (own('moonFlour') < 2 || own('honey') < 1)
-            return;
-        mini = { kind: 'cook', time: 0, round: 0, results: [], done: false };
-        api.openModal('cook', '별빛 순찰 도시락', `<div class="cooking-layout"><div class="cooking-art">${icon('lunch', 110)}<div class="steam">∿ &nbsp; ∿ &nbsp; ∿</div></div><div class="cooking-story"><span class="small-label">마들렌의 작은 주방</span><h3 id="cookStep">01 · 반죽을 살살 섞어요</h3><p>별이 가운데에 왔을 때 눌러주세요.<br>조금 서툴러도 도시락은 완성돼요.</p><div class="cook-meter"><div class="sweet-spot"></div><i id="cookNeedle">✦</i></div><div id="cookResults" class="cook-results">○ &nbsp; ○ &nbsp; ○</div><button id="cookPress" class="primary">살살 섞기 <kbd>Space</kbd></button><small>완성할 때 재료를 사용해요. 취소하면 그대로 남아요.</small></div></div>`, 'MADELEINE’S KITCHEN');
-        $('cookPress').onclick = pressCook;
+    // now = false: opened from the bag, so nothing starts by itself.
+    function cook(now = true) {
+        const s = state(), flour = own('moonFlour'), honey = own('honey'), here = s.map === 2 && s.flags.metBaker;
+        const no = !s.flags.metBaker ? '항구에서 마들렌을 만나면 함께 구울 수 있어요.' : !here ? '잠의 항구에서 마들렌과 구워요.' : flour < 2 ? `달빛 밀가루가 ${2 - flour}개 모자라요.` : honey < 1 ? '바람꽃 꿀이 1개 모자라요.' : '';
+        if (now === true && !no) mini = { kind: 'cook', time: 0, round: 0, results: [], done: false };
+        else if (api.modalKind !== 'cook' || now === false) mini = null;
+        const m = mini?.kind === 'cook' ? mini : null, hits = m ? m.results.filter(Boolean).length : 0, redraw = () => cook(null);
+        const step = !m ? ['함께 구워요', '바늘이 밝은 칸에 왔을 때 눌러요. 조금 서툴러도 도시락은 완성돼요.', '굽기 시작'] : m.done ? [hits === 3 ? '반짝반짝, 완벽한 도시락!' : '따뜻한 도시락 완성!', hits === 3 ? '정성이 통해서 두 개나 구웠어요!' : '한 개를 구웠어요.', '가방에 담기'] : [['반죽을 살살 섞어요', '별 모양을 꾹 찍어요', '노릇하게 구워요'][m.round], '별이 밝은 칸에 왔을 때 눌러요.', ['살살 섞기', '별 모양 찍기', '오븐에서 꺼내기'][m.round]];
+        U.show(api, 'cook', '별빛 순찰 도시락', {
+            sub: 'cook', hold: icon('lunch', 366), redraw, focus: '#cookPress', scene: { h: s.active, who: s.flags.metBaker ? 'madeleine' : '', n: 3, lit: m ? m.results : 0, needle: m && !m.done ? () => .5 + Math.sin(m.time * 2.4) * .45 : null },
+            detail: `<p class="kind">${m && !m.done ? `${m.round + 1} / 3` : '별빛 순찰 도시락'}</p><h1 id="cookStep">${step[0]}</h1><p class="read sh">${step[1]}</p>${m?.done ? '' : U.cost(icon('flour', 46), '달빛 밀가루', flour, 2) + U.cost(icon('honey', 46), '바람꽃 꿀', honey, 1)}${m ? '' : U.why(no)}${U.gold('cookPress', step[2], !m && !!no)}${m?.done ? '' : '<p class="sm sh">재료는 완성할 때 써요. 그만두면 그대로 남아요.</p>'}`,
+            click: { cookPress: () => m ? pressCook() : cook() }
+        });
     }
     function pressCook() {
-        if (api.modalKind !== 'cook' || mini?.kind !== 'cook' || mini.done)
-            return;
-        const value = .5 + Math.sin(mini.time * 2.4) * .45;
-        const good = Math.abs(value - .5) < .19;
-        mini.results.push(good);
-        mini.round++;
-        api.sound(good ? 'memory' : 'stamp');
-        if (mini.round >= 3) {
-            mini.done = true;
-            if (!take('moonFlour', 2) || !take('honey', 1)) {
-                api.toast('재료가 부족해요.');
-                return;
-            }
-            state().rpg.stats.cooked++;
-            const quality = mini.results.filter(Boolean).length;
-            add('lunch', quality === 3 ? 2 : 1, false);
-            const first = !state().flags.cookedFirst;
-            state().flags.cookedFirst = true;
-            api.save();
-            $('cookStep').textContent = quality === 3 ? '반짝반짝, 완벽한 도시락!' : '따뜻한 도시락 완성!';
-            $('cookResults').textContent = mini.results.map(v => v ? '✦' : '♡').join('　');
-            $('cookPress').textContent = '가방에 담기 →';
-            $('cookPress').onclick = () => {
-                api.closeModal();
-                if (first)
-                    api.dialogue('cooked');
-                else
-                    api.toast(quality === 3 ? '정성 보너스 · 도시락 2개를 담았어요!' : '도시락을 가방에 담았어요.');
-            };
-            api.refresh();
+        if (api.modalKind !== 'cook' || mini?.kind !== 'cook') return;
+        if (mini.done) {
+            const first = mini.first, two = mini.results.every(Boolean);
+            mini = null; api.closeModal();
+            if (!first) api.toast(two ? '정성 보너스 · 도시락 2개를 담았어요!' : '도시락을 가방에 담았어요.');
             return;
         }
-        $('cookStep').textContent = ['', '02 · 별 모양을 꾹 찍어요', '03 · 노릇하게 구워요'][mini.round];
-        $('cookPress').innerHTML = ['', '별 모양 찍기', '오븐에서 꺼내기'][mini.round] + ' <kbd>Space</kbd>';
-        $('cookResults').textContent = mini.results.map(v => v ? '✦' : '♡').concat(Array(3 - mini.round).fill('○')).join('　');
-        mini.time = 0;
+        const good = Math.abs(Math.sin(mini.time * 2.4) * .45) < .19;
+        mini.results.push(good); mini.round++; mini.time = 0;
+        api.sound(good ? 'note' : 'tap');
+        if (mini.round >= 3) {
+            if (!take('moonFlour', 2) || !take('honey', 1)) { api.toast('재료가 부족해요.'); mini = null; return cook(null); }
+            mini.done = true; mini.first = !state().flags.cookedFirst;
+            state().rpg.stats.cooked++; state().flags.cookedFirst = true;
+            add('lunch', mini.results.every(Boolean) ? 2 : 1, false);
+            if (mini.first) api.owe('cooked'); // however the window is closed
+            api.save(); api.refresh(); api.sound('clear');
+        }
+        if (good) U.burst();
+        cook(null);
     }
     function ritual() {
         if (!state().flags.journalReturned) {
@@ -596,31 +603,12 @@ window.createDreamRPG = function (api) {
         }
         const next=api.activeQuest();
         if(next>=0&&C.quests[next].flag!=='completed'){api.toast('아직 남은 첫 순찰 의뢰: '+C.quests[next].name+' · 수첩에서 확인해요.',4);return;}
-        mini = { kind: 'ritual', round: 0, done: false };
-        api.openModal('ritual', '함께 켜는 등대', `<div class="ritual"><div class="ritual-moon">☾</div><p>되찾은 기억을 차례로 울려주세요.<br><b>첫인사 → 함께 나눈 한 끼 → 돌아오는 집</b></p><div id="ritualNotes" class="ritual-notes"><span>☾ 첫인사</span><span>✦ 한 끼</span><span>⌂ 집</span></div><div class="ritual-buttons"><button data-note="0"><strong>☾</strong>처음의 달</button><button data-note="1"><strong>✦</strong>온기의 별</button><button data-note="2"><strong>⌂</strong>등대의 집</button></div><p id="ritualHint">첫 기억, 처음 건넸던 인사를 떠올려요.</p></div>`, 'THE LIGHT WE MAKE TOGETHER');
-        document.querySelectorAll('[data-note]').forEach(b => b.onclick = () => note(Number(b.dataset.note)));
-    }
-    function note(n) {
-        if (api.modalKind !== 'ritual' || mini?.kind !== 'ritual' || mini.done)
-            return;
-        if (n !== mini.round) {
-            api.sound('jump');
-            $('ritualHint').textContent = '서두르지 않아도 괜찮아요. 반짝이는 기억부터 울려주세요.';
-            return;
-        }
-        mini.round++;
-        api.sound('memory');
-        [...$('ritualNotes').children].forEach((el, i) => el.classList.toggle('lit', i < mini.round));
-        if (mini.round === 3) {
-            mini.done = true;
+        window.DREAM_SMALL.stars(api, '함께 켜는 등대', ['', '첫인사', ' → ', '함께 나눈 한 끼', ' → ', '돌아오는 집', ''], [['moon', '처음의 달'], ['star', '온기의 별'], ['home', '등대의 집']], () => {
             state().flags.completed = true;
             state().rpg.resonance = 100;
+            api.owe('relight');
             api.save();
-            api.closeModal();
-            api.dialogue('relight', () => api.ending());
-        }
-        else
-            $('ritualHint').textContent = ['', '두 번째 기억, 함께 나눈 한 끼를 떠올려요.', '마지막 기억, 모두 함께 돌아갈 집을 떠올려요.'][mini.round];
+        }, { kind: 'ritual', say: ['첫 기억, 처음 건넸던 인사를 떠올려요.', '두 번째 기억, 함께 나눈 한 끼를 떠올려요.', '마지막 기억, 모두 함께 돌아갈 집을 떠올려요.', '세 기억이 하나로 이어졌어요!', '서두르지 않아도 괜찮아요. 반짝이는 기억부터 울려주세요.'] });
     }
     function interactObject(obj) {
         const r = state().rpg;
@@ -633,8 +621,8 @@ window.createDreamRPG = function (api) {
                 return;
             r.gathered.push(obj.id);
             add('herb', 1);
-            api.spark(obj.x, obj.y - 22, 18, '#d4e8b2', 110);
-            api.sound('memory');
+            api.fx(obj.x, obj.y - 22, 'pickup');
+            api.sound('loot');
         }
         if (obj.kind === 'chest') {
             if (r.opened.includes(obj.id))
@@ -648,7 +636,7 @@ window.createDreamRPG = function (api) {
                 add('cookie', 2);
                 add('dreamDust', 4, false);
             }
-            api.sound('clear');
+            api.sound('chest');
             api.spark(obj.x, obj.y - 28, 30, '#ffe4a0', 180);
         }
         if (obj.kind === 'beacon') {
@@ -657,7 +645,7 @@ window.createDreamRPG = function (api) {
             r.beacons.push(obj.id);
             state().light += 10;
             api.toast('길등 ' + r.beacons.length + '/3 · 돌아오는 길이 밝아졌어요');
-            api.sound('memory');
+            api.sound('note');
             api.ring(obj.x, obj.y - 100, 140, '#ffe2ab');
         }
         if (obj.kind === 'altar') {
@@ -676,6 +664,8 @@ window.createDreamRPG = function (api) {
         for (const obj of C.objects) {
             if (obj.map !== map || Math.abs(obj.x - p.x) > 90 || Math.abs(obj.y - p.y) > 55)
                 continue;
+            // The night can be lived again only right at the bell; the lift stands beside it.
+            if (obj.kind === 'altar' && state().flags.completed && Math.abs(obj.x - p.x) > 50) continue;
             const r = state().rpg;
             if (obj.kind === 'herb' && r.gathered.includes(obj.id) || obj.kind === 'chest' && r.opened.includes(obj.id) || obj.kind === 'beacon' && r.beacons.includes(obj.id))
                 continue;
@@ -694,26 +684,21 @@ window.createDreamRPG = function (api) {
         }
         return false;
     }
-    function recoverJournal() {
+    function recoverJournal(wait = 0) {
         state().flags.bossRecovered = true;
         add('oldJournal', 1, false);
-        api.memory('journal');
-        api.dialogue('bossRecovered', () => api.say('M으로 항구에 돌아가자. 일지를 루멘에게 직접 전해주자!'));
+        api.memory('journal', true);
+        api.owe('bossRecovered', wait);
         api.save();
     }
-    function sideHTML() {
-        return `<div class="sidequest-list">${Object.entries(C.sideQuests).map(([id, q]) => {
-            const s = state(), done = s.flags[q.flag], known = accepted(id);
-            let count = id === 'herbs' ? Math.min(own('herb'), 3) + '/3' : id === 'mail' ? (own('postcard') ? '답장 발견' : '상자 찾기') : s.rpg.beacons.length + '/3';
-            return `<article class="sidequest-card ${done ? 'done' : ''}"><div class="sidequest-avatar"><img src="assets/${C.npcs[q.npc].image}.webp" alt="${C.npcs[q.npc].name}"></div><div><span>${C.npcs[q.npc].name}의 부탁</span><h3>${q.name}</h3><p>${known ? q.goal : '마을에서 이야기를 나누면 부탁이 생겨요.'}</p><small>${done ? '✓ 마음을 전했어요' : known ? count : '아직 만나지 않은 부탁'} · ${q.reward}</small></div></article>`;
-        }).join('')}</div>`;
+    // The three favours, for the notebook.
+    function sides() {
+        const s = state();
+        return Object.entries(C.sideQuests).map(([id, q]) => ({ id, ...q, done: !!s.flags[q.flag], known: accepted(id), ...{ herbs: { n: Math.min(own('herb'), 3), all: 3, count: '모은 별잎' }, mail: { n: own('postcard') ? 1 : 0, all: 1, count: '찾은 답장' }, beacons: { n: s.rpg.beacons.length, all: 3, count: '밝힌 길등' } }[id] }));
     }
     function update(dt) {
         if (mini?.kind === 'cook' && !mini.done && api.modalKind === 'cook' && api.mode === 'modal') {
-            mini.time += dt;
-            const needle = $('cookNeedle');
-            if (needle)
-                needle.style.left = ((.5 + Math.sin(mini.time * 2.4) * .45) * 100) + '%';
+            mini.time += dt; window.DREAM_WINDOWS.play(); // the needle moves even with 'less motion': it is the game itself
         }
         if (api.mode === 'play') {
             comboTime -= dt;
@@ -721,48 +706,22 @@ window.createDreamRPG = function (api) {
                 combo = 0;
         }
         // Inventory was granted at impact. Only this disposable presentation waits for purification.
-        if(api.mode==='play'||api.mode==='dialogue'){
-            loot=loot.filter(l=>l.map===state().map);
-            lootNotices=lootNotices.filter(n=>n.map===state().map);
-            for(const n of lootNotices){n.delay-=dt;if(n.delay<=0)revealLoot(n);}
-            lootNotices=lootNotices.filter(n=>n.delay>0);
-            for (const l of loot) {
-                l.age += dt;
-                if(l.age<0)continue;
-                if (l.age < .5)
-                    l.y -= dt * 130;
-                else if (l.age > 1.65) {
-                    l.x += (api.player.x - l.x) * dt * 5;
-                    l.y += (api.player.y - 65 - l.y) * dt * 5;
-                }
-            }
-            loot = loot.filter(l => l.age < l.duration);
-        }
+        if (api.mode === 'play' || api.mode === 'dialogue') moveGifts(dt);
         const s = state();
         if (!s?.rpg)
             return;
-        const gauge = $('resonanceFill');
-        if (gauge) {
-            gauge.style.width = s.rpg.resonance + '%';
-            $('resonanceCount').textContent = Math.round(s.rpg.resonance) + '%';
-            $('burstControl').classList.toggle('ready', s.rpg.resonance >= 100);
-            $('bagCount').textContent = Object.keys(s.rpg.inventory).filter(id => own(id) > 0).length;
-            $('guardBadge').classList.toggle('hidden', !s.rpg.protection);
-        }
+        $('guardBadge').classList.toggle('hidden', !s.rpg.protection);
     }
     function key(e) {
         if (api.modalKind === 'cook' && e.code === 'Space' && !e.repeat) {
             e.preventDefault();
-            if (mini?.done)
-                $('cookPress').click();
-            else
-                pressCook();
+            $('cookPress').click();
             return true;
         }
         return false;
     }
     function view() {
-        return { loot:loot.filter(l=>l.age>=0&&l.map===state().map), combo: comboTime > 0 ? combo : 0, npcMarks: Object.fromEntries(Object.keys(C.npcs).map(id => [id, npcMark(id)])) };
+        return { loot: gifts.filter(l => l.age > 0 && l.map === state().map), npcMarks: Object.fromEntries(Object.keys(C.npcs).map(id => [id, npcMark(id)])) };
     }
-    return { pets:petUI.open, petProgress, gearWorkshop: gearUI.open, details: equipmentUI.details, initialize, migrate, stats, add, take, own, bag, use, quickHeal, icon, rewardKill, gainResonance, hit, perfectDodge, absorb, teamBurst, objective, nearest, handleInteraction, recoverJournal, sideHTML, update, key, view, npc, ritual };
+    return { get shining() { return gifts.some(l => l.look && up(l)); }, combo: () => comboTime > 0 ? combo : 0, breakCombo() { combo = comboTime = 0; hurryGifts(); }, pets:petUI.open, petProgress, gearWorkshop: gearUI.open, details: equipmentUI.details, initialize, migrate, stats, add, take, own, bag, use, quickHeal, icon, rewardKill, gainResonance, hit, perfectDodge, absorb, teamBurst, nearest, handleInteraction, recoverJournal, sides, update, key, view, npc, ritual };
 };

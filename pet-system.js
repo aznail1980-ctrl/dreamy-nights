@@ -49,13 +49,16 @@
         if(!s.pets.egg&&!active(s))return null;
         const list=kind==='map'?s.pets.visited:s.pets.encounters;
         const valid=kind==='map'?Number.isInteger(id)&&!!DREAM_CONTENT.maps[id]:kind==='enemy'&&DREAM_CONTENT.maps.some(m=>m.enemies.some(e=>e.id===id));
-        if(!valid||list.includes(id))return null;list.push(id);
+        if(!valid)return null;
+        const help=p=>{p.assist++;if(p.assist>=5){p.assist=0;return p.species;}return null;};
+        // Warmth and growth come from first meetings; a grown friend helps after every fifth purification.
+        if(list.includes(id)){const p=active(s);return kind==='enemy'&&p?help(p):null;}
+        list.push(id);
         const amount=kind==='map'?3:1;
         if(s.pets.egg)s.pets.egg.warmth=Math.min(8,s.pets.egg.warmth+amount);
         const p=active(s);if(!p)return null;
         p.xp=Math.min(60,p.xp+amount);p.affinity=Math.min(100,p.affinity+1);
-        if(kind==='enemy'){p.assist++;if(p.assist>=5){p.assist=0;return p.species;}}
-        return null;
+        return kind==='enemy'?help(p):null;
     }
     window.DREAM_PETS={species,initialize,allowed,available,choose,active,hatch,select,rename,feed,progress,cleanName,level:p=>1+Math.floor(p.xp/15),grown:p=>p.xp>=24};
 })();

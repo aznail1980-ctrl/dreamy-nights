@@ -1,7 +1,7 @@
 'use strict';
 /* Illustrated region doors. The painted frame stays grounded; only its light moves. */
 (() => {
-    window.DREAM_ART_V49.files.dreamPortalV4202 = 'assets/dreamPortalV4202.png';
+    window.DREAM_ART_V49.files.dreamPortalV4202 = 'assets/dreamPortalV4202.webp';
     const R = window.DreamRenderer.prototype;
     const palettes = {
         tide: ['#99e8e9', '#285b85'], waterway: ['#99e8e9', '#285b85'],
@@ -19,7 +19,7 @@
     }
     R.portal = function (x, destination, left = false, locked = false, y = this.G, theme = '') {
         const r = this.r, c = this.ctx;
-        if (x < r.camera - 150 || x > r.camera + this.W + 150 || y < (r.cameraY || 0) - 20 || y - 275 > (r.cameraY || 0) + this.H) return;
+        if (x < r.view.left - 150 || x > r.view.right + 150 || y < r.view.top - 20 || y - 275 > r.view.bottom) return;
         const t = r.settings.reducedMotion ? 0 : r.clock;
         // Match the interaction radius, including elevated doors.
         const near = Math.abs(r.player.x - x) < 90 && Math.abs(r.player.y - y) < 65;
@@ -86,18 +86,11 @@
         }
 
         // Do not pin an offscreen door's name over an unrelated part of the scene.
-        if (x < r.camera || x > r.camera + this.W) { c.restore(); return; }
-        // Destination plaque remains in view at the left and right map edges.
-        c.font = '600 14px "Apple SD Gothic Neo","Malgun Gothic",sans-serif';
-        const width = Math.max(176, Math.min(248, c.measureText(destination).width + 50));
-        const labelX = Math.max(r.camera + width / 2 + 8, Math.min(r.camera + this.W - width / 2 - 8, x)) - x;
-        this.round(labelX - width / 2, -266, width, 34, 12, locked ? '#42394fee' : '#233f50ee', locked ? '#ac95b377' : '#efdaa5b3');
-        this.star(labelX - width / 2 + 17, -249, 4, locked ? '#cbb5cd' : '#ffe3a0');
-        this.text(destination, labelX + 6, -244, 14, '#fff3dc', 'center', 650);
-        const touch = window.matchMedia?.('(pointer: coarse)').matches;
-        const hint = locked ? '단서를 찾으면 열려요' : near ? (touch ? '이동 버튼으로 들어가기' : 'E · 들어가기') : '지역 이동';
-        this.round(labelX - 83, -229, 166, 21, 10, '#243342b8');
-        this.text(hint, labelX, -214, 11, locked ? '#e3d7eb' : '#e4fff5', 'center', 600);
         c.restore();
+        if (near && r.asking || x < r.view.left || x > r.view.right) return;
+        const shelf = r.state.map === 11 && Math.abs(x - 1650) < 60; // the great oven's door stands under the terrace: its name keeps clear of what is up there
+        if (shelf && r.player.y < y - 150) return;
+        const touch = window.matchMedia?.('(pointer: coarse)').matches;
+        this.plate(destination, x, y - (shelf ? 150 : 208), { keep: true, dim: locked, sub: locked ? '단서를 찾으면 열려요' : near ? touch ? '이동 버튼으로 들어가기' : 'E · 들어가기' : '지역 이동' });
     };
 })();

@@ -13,24 +13,8 @@
  window.DREAM_W2_AFTERGLOW={chapters,next,read,complete};
  const init=DREAM_WORLD2.initialize;
  DREAM_WORLD2.initialize=function(s,raw){init(s,raw);s.w2.afterglow={read:Array.isArray(raw?.w2?.afterglow?.read)?[...new Set(raw.w2.afterglow.read.filter(i=>Number.isInteger(i)&&i>=0&&i<chapters.length&&s.w2.patrol.round>=i+1))]:[]};return s;};
- const original=createDreamWorld2;
- window.createDreamWorld2=function(api){
-  const system=original(api),interact=system.interact;
-  chapters.forEach((chapter,i)=>{const key='w2-afterglow-'+i;C.dialogue[key]=chapter.lines;if(!C.remoteScenes.includes(key))C.remoteScenes.push(key);});
-  system.interact=function(o,resonance=false){const result=interact(o,resonance),s=api.state;if(o?.kind!=='thanks'||!s.flags.w2_completed)return result;
-   const root=document.querySelector('.village-thanks');if(!root)return result;
-   root.classList.add('village-fieldbook');
-   const board=document.createElement('section');board.className='patrol-picture-board';board.setAttribute('aria-label','이번 선택 순찰의 세 지역');
-   const heading=document.createElement('h3');heading.textContent='오늘의 온기 지도';board.append(heading);
-   const intro=document.createElement('p');intro.textContent='다시 찾아온 걱정을 돌보고, 돌아와 함께 구워요. 시간 제한은 없어요.';board.append(intro);
-   const cards=document.createElement('div');cards.className='patrol-picture-cards';cards.setAttribute('role','list');board.append(cards);
-   P.maps(s).forEach((map,i)=>{const done=s.w2.patrol.visited.includes(map),card=document.createElement('article');card.className='patrol-picture-card'+(done?' is-done':'');card.setAttribute('role','listitem');const img=document.createElement('img');img.src=DREAM_ART_V49.files[C.maps[map].backdrop];img.alt='';img.loading='lazy';const caption=document.createElement('div'),name=document.createElement('strong'),status=document.createElement('span');name.textContent=C.maps[map].name;status.textContent=done?'✓ 정화했어요':(i+1)+' · 한 무리 정화';caption.append(name,status);card.append(img,caption);cards.append(card);});
-   root.prepend(board);
-   const story=document.createElement('section');story.className='village-afterglow';const title=document.createElement('h3');title.textContent='돌아온 뒤의 이야기';story.append(title);
-   const index=next(s),hint=document.createElement('p');hint.textContent=index>=0?'바구니 곁에 친구들이 기다리고 있어요. 원할 때 이야기를 들어보세요.':read(s).length===3?'세 이야기가 광장 위층 식탁에 남았어요. 순찰과 재료 수집은 계속할 수 있어요.':'순찰 보상을 받으면 마을의 다음 이야기가 열려요. 세 번의 귀환에 각각 한 편씩 준비되어 있어요.';story.append(hint);
-   chapters.forEach((chapter,i)=>{if(s.w2.patrol.round<i+1)return;const b=document.createElement('button');b.className='secondary afterglow-story';b.textContent=(read(s).includes(i)?'다시 듣기 · ':'이야기 듣기 · ')+chapter.title;let opened=false;b.onclick=()=>{if(opened||api.state!==s)return;opened=true;api.closeModal();api.dialogue('w2-afterglow-'+i,()=>{if(api.state!==s)return;if(complete(s,i)){api.save();api.refresh();api.toast('광장 위층 식탁에 오늘의 기억이 남았어요.',4);}});};story.append(b);});root.append(story);return result;
-  };return system;
- };
+ // Told from the basket window (world2-village.js).
+ chapters.forEach((chapter,i)=>{const key='w2-afterglow-'+i;C.dialogue[key]=chapter.lines;if(!C.remoteScenes.includes(key))C.remoteScenes.push(key);});
  const R=DreamRenderer.prototype,draw=R.drawDecorations;
- R.drawDecorations=function(map){draw.call(this,map);const s=this.r.state;if(s.map!==11||!s.flags.w2_completed||!read(s).length)return;this.w2Prop('cellar',4,1180,431,170);read(s).forEach(i=>this.item(chapters[i].item,1128+i*52,328,40));this.text('함께 굽는 식탁 · '+read(s).length+'/3',1180,275,14,'#fff0c5','center',650);};
+ R.drawDecorations=function(map){draw.call(this,map);const s=this.r.state;if(s.map!==11||!s.flags.w2_completed||!read(s).length)return;this.w2Prop('cellar',4,1180,431,170);read(s).forEach(i=>this.item(chapters[i].item,1128+i*52,328,40));this.thing('함께 굽는 식탁 · '+read(s).length+'/3',1180,275);};
 })();

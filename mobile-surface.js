@@ -18,7 +18,7 @@ window.DREAM_MOBILE_SURFACE = (() => {
   if(!coarse()||editable(e.target)||e.touches.length!==1){resetTaps();return;}
   clearPressed();
   const t=e.touches[0];tap={id:t.identifier,x:t.clientX,y:t.clientY,time:performance.now(),target:e.target,action:actionTarget(e.target)};
-  if(tap.action?.closest('#modal[data-kit="true"]:not(.hidden)')&&!tap.action.matches(':disabled'))tap.action.classList.add('is-touch-pressed');
+  if(tap.action?.closest('#modal:not(.hidden)')&&!tap.action.matches(':disabled'))tap.action.classList.add('is-touch-pressed');
  },{passive:true,capture:true});
  document.addEventListener('touchmove',e=>{
   if(!tap)return;
@@ -33,12 +33,12 @@ window.DREAM_MOBILE_SURFACE = (() => {
   const twice=lastTap&&now-lastTap.time<350&&Math.hypot(t.clientX-lastTap.x,t.clientY-lastTap.y)<32;
   lastTap={time:now,x:t.clientX,y:t.clientY};
   const button=current.action;
-  const menuAction=button?.closest('#modal[data-kit="true"]:not(.hidden)');
+  const menuAction=button?.closest('#modal:not(.hidden)');
   if((!twice&&!menuAction)||!e.cancelable||e.defaultPrevented)return;
   // Complete a short menu tap immediately on release. Cancelling touchend avoids
   // the delayed compatibility click and double-tap zoom; drags/holds stay native.
   e.preventDefault();
-  if(!pointerControl(current.target)&&button?.isConnected&&!button.matches(':disabled,[aria-disabled="true"]')&&
+  if(!pointerControl(current.target)&&button?.isConnected&&!button.matches(menuAction?':disabled':':disabled,[aria-disabled="true"]')&&
      button.contains(document.elementFromPoint(t.clientX,t.clientY))){
       if(menuAction)handledMenuTap={time:now,x:t.clientX,y:t.clientY};
       button.click();

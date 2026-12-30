@@ -1,41 +1,53 @@
 'use strict';
-window.createDreamEquipmentUI = ({C,api,state,stats,icon,bag}) => {
+window.createDreamEquipmentUI = ({C,api,state,stats,icon}) => {
     const $=id=>document.getElementById(id);
-    let pose='idle',face=1;
-    const poses={front:'앞모습',idle:'서 있기',walk:'걷기',run:'달리기',jump:'점프',climb:'등반',dash:'대시',attack:'공격',charge:'모으기'};
-    const gearSlots={weapon:'정화 도구',charm:'가슴 장식',keepsake:'기억 부적'};
-    const lookSlots={head:'머리',neck:'목',back:'등',aura:'발자국'};
-    const slot=(category,key,label,id)=>{
-        const owned=category==='keeper-gear'?DREAM_GEAR.equipped(state().rpg,key):null;
-        const it=C.items[id],grade=C.grades[it?.grade];
-        const empty={weapon:'<path d="M8 4h8v5H8zM12 9v12"/>',charm:'<path d="m12 3 3 6 6 1-4 5 1 6-6-3-6 3 1-6-4-5 6-1Z"/>',keepsake:'<path d="M8 7h8l2 13H6L8 7m1 0V4h6v3"/>',head:'<path d="M3 16h18M6 16V9a6 6 0 0 1 12 0v7"/>',neck:'<path d="M6 4h12v6H6zM10 10l-2 11h5l1-11"/>',back:'<path d="M8 3h8l5 18-9-3-9 3Z"/>',aura:'<ellipse cx="8" cy="8" rx="3" ry="5"/><ellipse cx="16" cy="16" rx="3" ry="5"/>'};
-        const emptyArt='<svg class="keeper-empty-icon" viewBox="0 0 24 24" aria-hidden="true">'+empty[key]+'</svg>';
-        return `<button class="keeper-slot" data-keeper-slot="${key}" data-${category}="${id||''}" aria-label="${label}: ${it?.name||'비어 있음'} 변경"><span class="keeper-slot-art">${it?icon(it.icon,42):emptyArt}</span><span><small>${label}</small><b>${owned?DREAM_GEAR.name(owned):it?.name||'장착하지 않았어요'}</b>${grade?`<em style="color:${grade.color}">${grade.symbol} ${grade.name}</em>`:'<em>선택하기</em>'}</span><span aria-hidden="true">›</span></button>`;
-    };
+    const slots={weapon:'정화 도구',charm:'가슴 장식',keepsake:'기억 부적',head:'머리',neck:'목',back:'등',aura:'발자국'};
+    const rows=[['heart','마음','최대 마음 +1',4],['power','정화 힘','일반 공격 +12.5%'],['focus','기술 위력','기술 보너스 +5%']];
+    let open='',pose='front',flip=false;
+    // One window: the big picture in the middle, seven medals around it, abilities on one side.
     function details(){
         if(api.mode!=='play'&&!(api.mode==='modal'&&['characterDetail','bag','wardrobe','gearWorkshop','pets','growth'].includes(api.modalKind)))return;
-        const s=state(),st=stats(),name=s.active==='ari'?'아리':'포포';
-        const growth=DREAM_PROGRESS.attributeInfo(s),a=growth.values;
-        const attrRows=[['heart','마음','최대 마음 +1'],['power','정화 힘','일반 공격 +4%'],['focus','기술 위력','기술 보너스 +5%']].map(([key,label,effect])=>`<div class="attribute-row"><span><b>${label} <em>+${a[key]}</em></b><small>${effect} / 1포인트</small></span><button data-attribute="${key}" aria-label="${label} 1포인트 배분" ${growth.available?'':'disabled'}>＋</button></div>`).join('');
-        api.openModal('characterDetail',name+'의 순찰 준비',`<div class="keeper-layout keeper-studio"><section class="keeper-preview"><div class="keeper-studio-heading"><span class="keeper-level">Lv. ${api.level()} · ${name}</span><span>장비를 눌러 변경</span></div><div class="keeper-dressing"><div class="keeper-slot-list">${Object.entries(gearSlots).map(([k,label])=>slot('keeper-gear',k,label,s.rpg.equipment[k])).join('')}</div><div class="keeper-stage-view"><canvas id="keeperPreview" width="360" height="390" role="img" aria-label="${name}의 현재 장비 착용 모습"></canvas><img id="keeperFront" src="assets/${s.active==='ari'?'ariPortraitV443.png':'popoFrontV41.webp'}" alt="${name}의 기본 의상 정면 원화" hidden></div><div class="keeper-look-list">${Object.entries(lookSlots).map(([k,label])=>slot('keeper-look',k,label,s.world.look[k])).join('')}</div></div><p class="keeper-preview-note" id="keeperPoseLabel"></p><div class="keeper-view-controls"><select id="keeperPoseSelect" aria-label="캐릭터 모습 선택">${Object.entries(poses).map(([id,label])=>`<option value="${id}" ${pose===id?'selected':''}>${label}</option>`).join('')}</select><button id="keeperTurn" class="secondary">방향 ↔</button><button id="keeperMotion" class="secondary">동작 재생</button></div></section><section class="keeper-information"><div class="keeper-identity"><h3>${name} <small>Lv. ${api.level()}</small></h3></div><dl class="keeper-stats"><div><dt>마음</dt><dd>${Number(s.hp.toFixed(1))} / ${api.maxHP()}</dd></div><div><dt>정화 힘</dt><dd>${Number((2+st.attack).toFixed(2))}</dd></div></dl><section class="attribute-panel" aria-label="레벨 능력치 배분"><header><b>능력 키우기</b><strong id="attributePoints">남은 ${growth.available}점</strong></header>${attrRows}<button id="attributeReset" class="text-button" ${Object.values(a).some(Boolean)?'':'disabled'}>무료로 다시 배분</button></section><div class="keeper-actions"><button id="keeperBag" class="primary">장비 고르기</button><button id="keeperGrowth" class="secondary">스킬 배우기</button></div></section></div>`,'순찰 준비실');
-        const render=()=>{const front=pose==='front';$('keeperFront').hidden=!front;$('keeperPreview').style.visibility=front?'hidden':'visible';$('keeperTurn').disabled=front;window.DREAM_KEEPER_MOTION.mount({canvas:$('keeperPreview'),button:$('keeperMotion'),read:()=>({pose,face}),preview:api.preview,reduced:()=>!!api.reducedMotion});$('keeperPoseLabel').textContent=front?'앞모습 · 기본 의상 원화':'현재 장비 착용 · '+poses[pose];};
-        document.querySelector('.keeper-actions').append($('attributeReset'));
-        render();$('keeperPoseSelect').onchange=e=>{pose=e.target.value;render();};$('keeperTurn').onclick=()=>{face=-face;render();};
-        document.querySelectorAll('[data-attribute]').forEach(b=>b.onclick=()=>{if(!DREAM_PROGRESS.allocateAttribute(s,b.dataset.attribute))return;api.save();api.refresh();details();});
-        $('attributeReset').onclick=()=>{DREAM_PROGRESS.resetAttributes(s);s.hp=Math.min(s.hp,api.maxHP());api.save();api.refresh();details();};
-        document.querySelectorAll('[data-keeper-gear]').forEach(b=>b.onclick=()=>bag('equipment',b.dataset.keeperGear,'all',b.dataset.keeperSlot));
-        document.querySelectorAll('[data-keeper-look]').forEach(b=>b.onclick=()=>api.wardrobe(b.dataset.keeperLook||undefined,b.dataset.keeperSlot,'all'));
-        $('keeperGrowth').onclick=()=>api.growth?.();$('keeperBag').onclick=()=>bag('equipment');
-    }
-    function comparison(it,selected){
-        if(!it?.slot)return '';
-        const before=DREAM_GEAR.stats(DREAM_GEAR.equipped(state().rpg,it.slot)),after=selected?DREAM_GEAR.stats(selected):it.stats||{};
-        const names={hp:'최대 마음',attack:'정화 위력',skill:'꿈빛 파동',speed:'이동 속도',resonance:'공명 획득',dodge:'대시 회복'};
-        return `<dl class="gear-comparison">${Object.keys(names).filter(k=>(before[k]||0)!==(after[k]||0)).map(k=>{const pct=['speed','resonance'].includes(k),n=v=>pct?Math.round(v*1000)/10+'%':k==='dodge'?v+'초':v;const delta=(after[k]||0)-(before[k]||0);return `<div><dt>${names[k]}</dt><dd class="${delta>0?'increase':'decrease'}">${n(before[k]||0)} → ${n(after[k]||0)} <small>(${delta>0?'+':''}${n(delta)})</small></dd></div>`;}).join('')||'<div><dt>능력 변화</dt><dd>동일해요</dd></div>'}</dl>`;
+        if(api.modalKind!=='characterDetail'){open='';pose='front';flip=false;}
+        const DW=window.DREAM_WINDOWS,{at,pill,icon:mark}=window.DREAM_WINDOW_UI,G=DREAM_GEAR,P=DREAM_PROGRESS,{W,F,SX}=DW.size();
+        const s=state(),r=s.rpg,look=s.world.look,isGear=k=>['weapon','charm','keepsake'].includes(k),max=api.maxHP(),force=Number((2+stats().attack).toFixed(2));
+        const worn=k=>{const g=isGear(k)&&G.equipped(r,k),it=C.items[g?g.itemId:look[k]];return it&&{name:g?G.name(g):it.name,icon:it.icon};};
+        const head=`<div${at({left:SX,top:F?60:104,i:0})}><h1 class="jua nm">${s.active==='ari'?'아리':'포포'} <small>Lv. ${api.level()}</small></h1><p class="life sh">${mark('heart')}마음 <b class="num">${Number(s.hp.toFixed(1))} / ${max}</b>${F?'':`<span class="lifebar"><i style="width:${Math.min(100,s.hp/max*100)}%"></i></span>`}</p>${F?'':`<p class="life sh">${mark('star')}정화 힘 <b class="num">${force}</b></p>`}</div>`;
+        const medals=DW.ring().map(m=>{
+            const it=worn(m.slot),gap=m.size/2+(F?8:20),wide=F?(m.left?m.x-gap-SX:W-SX-168-m.x-gap):190;
+            return `<button type="button" class="medal gear press${it?'':' none'}${open===m.slot?' on':''}" data-keeper-slot="${m.slot}" aria-label="${slots[m.slot]}: ${it?.name||'비어 있음'} 바꾸기" aria-expanded="${open===m.slot}"${at({left:m.x,top:m.y,width:m.size,height:m.size,animation:'none'})}>${it?icon(it.icon,Math.round(m.size)):mark('plus')}</button><p class="gl sh ${m.left?'l':'r'}"${at({left:m.left?m.x-gap-wide:m.x+gap,top:m.y,width:wide,animation:'none'})}><i>${slots[m.slot]}</i><b>${it?.name||'비어 있음'}</b></p>`;
+        }).join('');
+        const info=P.attributeInfo(s),a=info.values;
+        const abil=`<section class="abil" aria-label="레벨 능력치 배분"${at(F?{right:SX,top:78,width:158,i:3}:{left:SX,bottom:22,width:300,i:3})}><h2>능력 키우기 <b class="num" id="attributePoints">남은 점수 ${info.available}</b></h2>${rows.map(([k,label,effect,top])=>{
+            const n=a[k],full=top&&n>=top;
+            return `<div class="ab"><p><b>${label} <em class="num">+${n}</em></b>${top?`<span class="pips" role="img" aria-label="${top}까지 가운데 ${n}">${Array.from({length:top},(_,j)=>`<i${j<n?' class="f"':''}></i>`).join('')}</span>`:''}${F?(k==='power'?`<small class="num">지금 ${force}</small>`:''):`<small>${full?'끝까지 키웠어요':'1점에 '+effect}</small>`}</p><button type="button" class="plus press" data-attribute="${k}" aria-label="${label} 1점 키우기"${info.available&&!full?'':' disabled'}>${full?'끝':'+'}</button></div>`;
+        }).join('')}<button type="button" class="link" id="attributeReset"${Object.values(a).some(Boolean)?'':' disabled'}>무료로 다시 배분</button></section>`;
+        let foot='';
+        if(!open)foot=`<div class="row0"${at(F?{left:SX,bottom:14,i:4}:{right:SX,bottom:54,i:4})}>${[['front','앞'],['side','옆'],['run','달리기'],['hit','정화']].map(([id,label])=>pill(`data-pose="${id}"`,label,{on:pose===id})).join('')}${pill('id="keeperTurn"',mark('turn'),{label:'방향 바꾸기'})}</div>`;
+        else{ // what can go in this place, right here. The small picture wears it; the big painting always has its first clothes.
+            const now=isGear(open)?G.equipped(r,open)?.uid:look[open];
+            const list=isGear(open)?r.gear.filter(g=>C.items[g.itemId].slot===open).sort((x,y)=>(y.uid===now)-(x.uid===now)||y.level-x.level).map(g=>({id:g.uid,name:G.name(g),icon:C.items[g.itemId].icon,line:summary(g)}))
+                :Object.keys(C.items).filter(k=>C.items[k].type==='costume'&&C.items[k].cosmeticSlot===open&&r.inventory[k]>0).map(k=>({id:k,name:C.items[k].name,icon:C.items[k].icon,line:C.items[k].effect.split(' · ')[0]}));
+            foot=`<div class="tray" role="group" aria-label="${slots[open]} 고르기"${at(F?{left:SX-8,right:SX+272,bottom:4,i:0}:{left:380,right:270,bottom:12,i:0})}>${list.map(o=>`<button type="button" class="c press${o.id===now?' on':''}" data-wear="${o.id}" aria-pressed="${o.id===now}"><span>${icon(o.icon,84)}<span><b>${o.name}</b><small>${o.id===now?(isGear(open)?'쓰는 중':'눌러서 벗기'):o.line}</small></span></span></button>`).join('')||`<p>${open==='aura'?'아직 가진 발자국이 없어요. 첫 번째 밤을 마치면 받아요.':'아직 가진 것이 없어요.'}</p>`}</div><figure class="worn"${at({right:F?SX+172:SX,bottom:F?10:34,i:0})}><canvas id="keeperPreview" width="360" height="390" role="img" aria-label="지금 입은 모습"></canvas><figcaption>지금 모습</figcaption></figure>`;
+        }
+        DW.show(api,'characterDetail','캐릭터',head+medals+abil+foot,{redraw:details,scene:{h:s.active,slot:open,pose,flip},key(e){
+            if(e.code==='Escape'&&open){const was=open;open='';details();document.querySelector(`[data-keeper-slot="${was}"]`)?.focus({preventScroll:true});return true;}
+        }});
+        const saved=()=>{s.hp=Math.min(s.hp,api.maxHP());api.save();api.refresh();details();};
+        if($('keeperPreview'))api.preview($('keeperPreview'));
+        document.querySelectorAll('[data-keeper-slot]').forEach(b=>b.onclick=()=>{open=open===b.dataset.keeperSlot?'':b.dataset.keeperSlot;pose='front';details();});
+        document.querySelectorAll('[data-wear]').forEach(b=>b.onclick=()=>{
+            const id=b.dataset.wear;
+            if(isGear(open)){if(!G.equip(r,id))return;}else look[open]=look[open]===id?null:id;
+            api.sound('equip');saved();
+        });
+        document.querySelectorAll('[data-pose]').forEach(b=>b.onclick=()=>{pose=b.dataset.pose;details();});
+        if($('keeperTurn'))$('keeperTurn').onclick=()=>{flip=!flip;details();};
+        document.querySelectorAll('[data-attribute]').forEach(b=>b.onclick=()=>{if(P.allocateAttribute(s,b.dataset.attribute))saved();});
+        $('attributeReset').onclick=()=>{P.resetAttributes(s);saved();};
     }
     function summary(g){
         const names={hp:'최대 마음',attack:'정화 위력',skill:'꿈빛 파동',speed:'이동 속도',resonance:'공명 획득',dodge:'대시 대기 감소'};
         return Object.entries(DREAM_GEAR.stats(g)).filter(([,v])=>v).map(([k,v])=>`${names[k]} +${['speed','resonance'].includes(k)?Math.round(v*1000)/10+'%':k==='dodge'?v+'초':v}`).join(' · ')||'기본 순찰 장비';
     }
-    return {details,comparison,summary};
+    return {details,summary};
 };

@@ -24,7 +24,7 @@ s.map=16;s.w2.rollerProgress=0;R.sync(s);assert(!C.maps[16].platforms.some(p=>p.
 
 s.map=17;s.w2.jars=[0,0,0];R.sync(s);for(const q of c.DREAM_WORLD2_CONTENT.jarSpots)assert(onFloor(C.maps[17],q.x,q.y));assert(!C.maps[17].ladders.some(l=>l.x===1800));s.w2.jars=[2,2,2];R.sync(s);assert(C.maps[17].ladders.some(l=>l.x===1800));const savedCellar=JSON.parse(JSON.stringify(s));c.DREAM_WORLD2.initialize(s,savedCellar);R.sync(s);assert(C.maps[17].ladders.some(l=>l.x===1800),'return shortcut restored');
 
-s.map=13;s.w2.snow=false;R.sync(s);assert(!C.maps[13].ladders.some(l=>l.x===2200));s.w2.snow=true;R.sync(s);assert(C.maps[13].ladders.some(l=>l.x===2200));assert(C.maps[13].platforms.some(p=>p.x===800&&p.y===91));
+s.map=13;s.w2.snow=false;R.sync(s);assert(!C.maps[13].ladders.some(l=>l.x===2320));s.w2.snow=true;R.sync(s);assert(C.maps[13].ladders.some(l=>l.x===2320));assert(C.maps[13].platforms.some(p=>p.x===800&&p.y===91));
 // Windmill transport is deterministic, scoped to Act2 and stops for airborne actors.
 s.map=16;s.time=2;R.sync(s);assert.equal(C.maps[16].ladders.length,0);assert.equal(C.maps[16].platforms.filter(p=>p.mill!==undefined).length,4);
 for(const dt of [1/120,1/60,.05]){const a=R.millPlatforms(s.time-dt)[1],b=R.millPlatforms(s.time)[1],p={x:a.x+85,y:a.y,vy:0,grounded:true};assert(R.carry(s,p,dt));assert(Math.abs(p.x-(b.x+85))<1e-8);assert(Math.abs(p.y-b.y)<1e-8);p.grounded=false;const before=[p.x,p.y];assert(!R.carry(s,p,dt));assert.deepEqual([p.x,p.y],before);}

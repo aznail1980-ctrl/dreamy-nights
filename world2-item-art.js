@@ -1,7 +1,7 @@
 'use strict';
 // Shared atlas rectangles for inventory and borderless world rewards. Source PNG preserved.
 (()=>{
- const key='w2BakeryItems',file='assets/world2/items-bakery-atlas.png';
+ const key='w2BakeryItems',file='assets/world2/items-bakery-atlas.webp';
  const size=[1254, 1254],frames={"w2Flour": [42, 48, 338, 338], "w2Butter": [431, 84, 387, 284], "w2Yeast": [895, 47, 290, 340], "w2Recipe": [35, 436, 350, 378], "w2Entry": [426, 501, 381, 238], "w2Ember": [919, 431, 247, 361], "w2Brioche": [37, 856, 347, 352], "w2Madeleine": [423, 874, 373, 328], "w2Applications": [845, 866, 391, 337]};
  DREAM_ART_V49.files[key]=file;
  const art={key,file,size,frames,icon(id,pixels=34){

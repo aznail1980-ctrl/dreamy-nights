@@ -1,27 +1,31 @@
 /*! © 2026 Aznail (김광석). Protected first-party material; see LICENSE.txt. */
 'use strict';
 (() => {
-    const C = window.DREAM_CONTENT, AIR = window.DREAM_AIR, W = 1440, H = 810, GROUND = 651, SAVE_KEY = window.DREAM_W2_PREVIEW ? (window.DREAM_W2_PREVIEW.saveKey || 'dreamy-nights-w2-preview-'+window.DREAM_W2_PREVIEW.map) : 'dreamy-nights-chapter-one-v1', SETTINGS_KEY = 'dreamy-nights-settings-v1';
+    const C = window.DREAM_CONTENT, AIR = window.DREAM_AIR, GROUND = 651, SAVE_KEY = window.DREAM_W2_PREVIEW ? (window.DREAM_W2_PREVIEW.saveKey || 'dreamy-nights-w2-preview-'+window.DREAM_W2_PREVIEW.map) : 'dreamy-nights-chapter-one-v1', SETTINGS_KEY = 'dreamy-nights-settings-v1';
     const $ = id => document.getElementById(id), clamp = (n, a, b) => Math.max(a, Math.min(b, n));
     const imageKeys = [...new Set([...Object.keys(window.DREAM_ART_V49.files), ...(window.DREAM_ART_V44?.imageKeys || []), 'wearBeretV42', 'wearCrownV42', 'wearSatchelV42', 'wearBowV42', 'wearCreamScarfV42', 'wearTideScarfV42', 'wearCapeV42', 'ariWalkV41', 'popoWalkV41', 'ariClimbV41', 'popoClimbV41', 'popoFrontV41', 'chestClosedV41', 'chestOpenV41', 'crateV41', 'parcelV41', 'heroAriSprite', 'heroPopoSprite', ...C.remaster.icons.map(k => 'item-' + k), 'ari', 'ariSide', 'ariBody', 'ariLegBack', 'ariLegFront', 'ariAttack', 'popo', 'popoSide', 'popoAttack', 'sand', 'crab', 'box', 'boss', 'sky', 'sea', 'harbor', 'grass', 'platform', 'npcLumen', 'npcBaker', 'npcPost'])];
-    let gameAssetsReady=false, gameAssetTask=null, pendingEntry=null, entryLoader=null;
-    const assetStatus={loaded:0,total:imageKeys.length,failed:[]};
-    let orientationBlocked = false, orientationGate;
-    let sessionStarted = false, rpg, world, remaster, controls, journey, opening, lobby, growthUI, world2;
-    let cameraY = 0, dialogueKey = '', autoClimb = 0;
-    let images = {}, renderer, mode = 'loading', modalKind = '', beforeModal = 'play', state, player, enemies = [], particles = [], texts = [], waves = [], rings = [], camera = 0, clock = 0, lastTime = 0, uiTime = 0, saveTime = 0, hitstop = 0, shake = 0, transition = 0, autoWalk = false, interaction = null, dialogue = null, dialogueIndex = 0, dialogueDone = null, lastQuest = -1, dialogueBefore = 'play';
+    let orientationBlocked = false, orientationGate, artWaiting = false;
+    let sessionStarted = false, moments, titleScene, rpg, world, remaster, controls, journey, opening, growthUI, world2, panel;
+    // W x H = the stage. wide: the new picture (fills the window, closer camera). A phone keeps the old one until DREAM_SCENE_PHONE.
+    let W = 1440, H = 810, wide = false, footY = GROUND, slowFrames = 0, autoLite = false, pace = 16, paceBefore = 0;
+    let cameraY = 0, zoom = 1, push = null, dialogueKey = '', autoClimb = 0;
+    let hud = { u: 1, F: false, top: 0, rise: 0 }, images = {}, renderer, mode = 'loading', modalKind = '', beforeModal = 'play', state, player, enemies = [], particles = [], texts = [], waves = [], rings = [], camera = 0, clock = 0, lastTime = 0, uiTime = 0, saveTime = 0, hitstop = 0, transition = 0, autoWalk = false, interaction = null, dialogue = null, dialogueIndex = 0, dialogueDone = null, lastQuest = -1, dialogueBefore = 'play';
+    const art = window.createDreamArt(C, imageKeys, images);
     let impacts = [];
-    let toastTimer = 0, speechTimer = 0, splashTimer = 0, saveUnavailable = false, lastFocus = null, companion = { x: 100, y: GROUND }, pet = { x: 40, y: GROUND - 60 };
+    let toastTimer = 0, toastNow = null, storyT = 0, countHold = 0, xpFill = 0, saveUnavailable = false, replaying = false, lastFocus = null, companion = { x: 100, y: GROUND }, pet = { x: 40, y: GROUND - 60 };
     const keys = new Set(), cooldowns = { attack: 0, skill: 0, tag: 0, dodge: 0 };
-    let dodgeCooldownDuration = 1.35, menuBackdropDirty = true, lastDrawMode = null;
-    const settings = { voice: true, sound: true, volume: .24, musicVolume:.55, effectsVolume:.85, voiceVolume:1, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches, largeText: false };
+    const DASH_COOLDOWN = 1.05;
+    let casts = [], slowT = 0, slowRate = 1, skillSeen = null, skillState = null;
+    let dodgeCooldownDuration = DASH_COOLDOWN, menuBackdropDirty = true, lastDrawMode = null;
+    const settings = { voice: true, sound: true, volume: .24, musicVolume:.55, effectsVolume:.85, voiceVolume:1, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches, largeText: false, quality: 'auto' };
     try {
         const raw = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null');
         if (raw && typeof raw === 'object') {
-            for (const k of ['sound', 'soundChosen', 'voice', 'reducedMotion', 'largeText'])
+            for (const k of ['sound', 'soundChosen', 'voice', 'reducedMotion', 'largeText', 'compassTold'])
                 if (typeof raw[k] === 'boolean')
                     settings[k] = raw[k];
             for(const k of ['musicVolume','effectsVolume','voiceVolume'])if(Number.isFinite(raw[k]))settings[k]=clamp(raw[k],0,1);
+            if (['auto', 'high', 'lite'].includes(raw.quality)) settings.quality = raw.quality;
             if (Number.isFinite(raw.volume))
                 settings.volume = clamp(raw.volume, 0, 1);
         }
@@ -29,12 +33,71 @@
     catch {
     }
     window.DREAM_SOUND_POLICY.initialize(settings);
-    const audio = new window.DreamAudioEngine({settings,getScene:()=>({mode,theme:C.maps[state?.map||0].theme,musicTheme:C.maps[state?.map||0].musicTheme,hero:state?.active||'ari',clock,playerX:player?.x||0})});
+    const audio = new window.DreamAudioEngine({settings,getScene:()=>({mode,theme:C.maps[state?.map||0].theme,musicTheme:C.maps[state?.map||0].musicTheme,hero:state?.active||'ari',clock,playerX:player?.x||0,...soundScene()})});
+    // What the music and the sea should know about the moment.
+    function soundScene() {
+        const talk = mode === 'dialogue', W = window.DREAM_SOUNDS.waves, map = C.maps[state?.map || 0];
+        return { night2: state?.map >= 10, hush: talk ? conversation.hush() : 1, score: talk && conversation.score() || bossScore(map), waves: talk && conversation.waves() || (['play', 'dialogue', 'scene'].includes(mode) && map.theme === 'beach' && state.map < 10 ? W.beach : 0) };
+    }
+    function bossScore(map) {
+        if (mode === 'title' || !map.enemies.some(isBossFoe)) return '';
+        const boss = enemies.find(isBossFoe);
+        if (!boss || boss.dead) return boss?.purification ? 'clean' : 'after';
+        if (mode === 'scene') return 'rise';
+        if (!state.flags[boss.type === 'boss' ? 'bossIntroduced' : 'bossTwoMet']) return 'before';
+        return clock - (boss.staggeredAt ?? -9) < 2.3 ? 'open' : boss.phase === 'warn' ? 'warn' : 'fight';
+    }
     function defaultState() {
-        const s = remaster.initialize(world.initialize(rpg.initialize({ version: 3, map: 0, x: 185, hp: 6, active: 'ari', xp: 0, light: 0, snacks: 3, killed: [], memories: [], claimed: [], visited: [0], flags: { introSeen: false, firstMemory: false, metLumen: false, bossIntroduced: false, completed: false, walkHint: false, skillHint: false, jumped: false, pomiRescue: false }, time: 0 })));
+        const s = remaster.initialize(world.initialize(rpg.initialize({ version: 3, map: 0, x: 185, hp: 6, active: 'ari', xp: 0, light: 0, snacks: 3, killed: [], memories: [], claimed: [], visited: [0], flags: { introSeen: false, firstMemory: false, metLumen: false, bossIntroduced: false, completed: false, walkHint: false, chargeHint: false, skillHint: false, jumped: false, pomiRescue: false, bossTwoMet: false, shortStart: false, lightAsked: false, attackHint: false, plungeHint: false, skillUsed: false, burstUsed: false }, story: '', time: 0 })));
         window.DREAM_WORLD2?.initialize(s);
         window.DREAM_W2_PREVIEW?.initialize(s);
         return window.DREAM_PROGRESS.initialize(s);
+    }
+    // A talk that is promised but not heard yet. Its name stays in the save until the last line, so a reload brings it back.
+    const OWED = {
+        firstMemory: () => {},
+        askLight: () => { state.flags.lightAsked = true; },
+        bossIntro: () => {},
+        bossRecovered: () => { found('journal'); say('멈춤 창에서 항구로 돌아가자. 일지를 루멘에게 직접 전해주자!'); },
+        relight: () => showEnding(),
+        cooked: () => {}
+    };
+    function owe(key, wait = 0) {
+        state.story = key;
+        storyT = wait;
+    }
+    const unasked = () => state.flags.shortStart && state.flags.introSeen && !state.flags.lightAsked && !state.flags.metLumen;
+    // One thing at a time, right before it is needed or where nothing can interrupt it. What was missed never holds back the next.
+    let burstTold = null;
+    function teach() {
+        const F = state.flags, touch = !!controls?.touch, reading = panel.reading || moments.showing; // a hint never covers the line before it
+        if (F.metLumen || state.map > 1 || state.story || moments.showing) return;
+        const nearest = () => Math.min(9999, ...enemies.filter(e => !e.dead && Math.abs(e.y - player.y) < 150).map(e => Math.abs(e.x - player.x)));
+        const near = nearest(), alone = () => nearest() > 450, calm = !reading && near > 450, inCalm = (flag, text) => { F[flag] = true; guide(text, 5, undefined, () => alone() || (F[flag] = false)); }; // let go: said at the next calm
+        if (state.map === 0) {
+            if (!F.attackHint && !F.firstMemory) {
+                if (near < 520) { F.attackHint = true; guide(touch ? '정화 버튼으로 걱정을 털어 줘!' : 'A로 걱정을 털어 줘!'); }
+            } else if (player.x > 3300 && player.y > 600 && burstTold !== state) { // the four on the sand below
+                if (!panel.speaking && player.grounded && near < 430 && // a found thing may wait, this may not
+                     (!F.burstUsed || state.rpg.resonance >= 100)) {
+                    burstTold = state;
+                    rpg.gainResonance(100, 1);
+                    guide(touch ? '공명 버튼! 모은 빛을 한꺼번에!' : 'F! 모은 빛을 한꺼번에!');
+                }
+            } else if (F.firstMemory && !F.skillHint && !F.skillUsed && !panel.speaking && player.grounded && near > 300 && near < 430) { // from farther away the first one falls short
+                F.skillHint = true;
+                state.growth.skillCD = 0;
+                guide(touch ? '스킬 버튼! 둘을 한 번에 정화해 봐!' : 'S! 둘을 한 번에 정화해 봐!');
+            } else if ((F.skillHint || F.skillUsed || player.x > 2700) && !F.walkHint && calm && player.grounded) {
+                inCalm('walkHint', touch ? '점프는 두 번! 공중에서 한 번 더 눌러 봐.' : 'Space로 점프! 공중에서 한 번 더 눌러 봐.');
+            }
+        } else if (F.firstMemory && !F.chargeHint && calm) {
+            inCalm('chargeHint', touch ? '정화 버튼을 길게 눌렀다 놓아 봐. 모은 정화가 크게 퍼져!' : 'A를 길게 눌렀다 놓아 봐. 모은 정화가 크게 퍼져!');
+        } else if (player.x > 460 && !F.plungeHint && calm) {
+            inCalm('plungeHint', touch ? '뛰어올라 정화 버튼! 아래 어둑이를 내려찍어.' : '뛰어올라 A! 아래 어둑이를 내려찍어.');
+        }
+        // After the four are free it is quiet, and the small light can be asked. Who ran past them asks in the next place.
+        if (unasked() && player.grounded && (state.map === 1 || F.firstMemory && enemies.filter(e => C.firstCrowd.includes(e.id)).every(e => e.dead))) owe('askLight', state.map ? .6 : 3.55);
     }
     function validateSave(raw) {
         if (!raw || ![1, 2, 3, 4].includes(raw.version) || !Number.isInteger(raw.map) || raw.map < 0 || raw.map >= C.maps.length)
@@ -54,6 +117,8 @@
         if (raw.flags && typeof raw.flags === 'object')
             for (const k of Object.keys(s.flags))
                 s.flags[k] = raw.flags[k] === true;
+        if (Object.hasOwn(OWED, raw.story))
+            s.story = raw.story;
         if (!s.visited.includes(s.map))
             s.visited.push(s.map);
         s.y = raw.version === 4 && Number.isFinite(raw.y) ? clamp(raw.y, Math.min(31,...C.maps[s.map].platforms.map(p=>p.y)), GROUND) : GROUND;
@@ -66,12 +131,21 @@
         return migrated;
     }
     function loadSave() {
+        let raw = null, s = null;
         try {
-            return validateSave(JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'));
+            raw = localStorage.getItem(SAVE_KEY);
+            s = validateSave(JSON.parse(raw || 'null'));
         }
         catch {
-            return null;
         }
+        // A save this version cannot read is kept once under its own name before a new one takes its place.
+        if (raw && !s)
+            try {
+                if (!localStorage.getItem(SAVE_KEY + '-broken')) localStorage.setItem(SAVE_KEY + '-broken', raw);
+            }
+            catch {
+            }
+        return s;
     }
     function save() {
         if (!sessionStarted || !state || state.hp <= 0)
@@ -111,11 +185,13 @@
         $('stage').classList.toggle('reduced-motion', settings.reducedMotion);
         $('stage').classList.toggle('large-text', settings.largeText);
         document.querySelectorAll('.sound-toggle').forEach(b => {
-            b.textContent = settings.sound ? '♫' : '♪';
+            const words = b.querySelector('span');
+            if (words) words.textContent = settings.sound ? '소리 켬' : '소리 끔';
+            else b.textContent = settings.sound ? '♫' : '♪';
             b.setAttribute('aria-pressed', String(settings.sound));
             b.title = settings.sound ? '소리 끄기' : '소리 켜기';
             b.setAttribute('aria-label',b.title);
-            b.style.opacity = settings.sound ? '1' : '.55';
+            b.style.opacity = settings.sound || words ? '1' : '.55';
         });
         audio.volume();
         if(!settings.sound)remaster?.stopVoice();
@@ -127,8 +203,9 @@
         const coarse = matchMedia('(pointer:coarse)').matches;
         const safe = window.DREAM_MOBILE_SURFACE.insets();
         const view = window.DREAM_ORIENTATION.viewport(coarse);
+        wide = !coarse || window.DREAM_SCENE_PHONE;
         const layout = window.dreamViewport({ width: view.width, height: view.height,
-            coarse,
+            coarse, fill: !coarse,
             left: parseFloat(padding.paddingLeft) || 0, right: parseFloat(padding.paddingRight) || 0,
             top: parseFloat(padding.paddingTop) || 0, bottom: parseFloat(padding.paddingBottom) || 0 });
         document.documentElement.style.setProperty('--viewport-height', view.height + 'px');
@@ -140,8 +217,21 @@
         $('stage').style.setProperty('--touch-size', layout.touchSize + 'px');
         $('stage').style.setProperty('--stage-height', layout.stageHeight + 'px');
         $('stage').style.setProperty('--stage-width', layout.stageWidth + 'px');
+        const canvas = $('world'), full = wide && !layout.portrait, before = W + H / 1e4 + hud.rise;
+        [W, H] = full ? [layout.stageWidth, layout.stageHeight] : [1440, 810];
+        canvas.style.cssText = full && coarse ? 'inset:0;width:100%;height:100%;transform:none' : '';
+        const sharp = full && !lite() ? Math.min(DREAM_QUALITY.sharp, Math.max(1, layout.scale * devicePixelRatio)) : 1, size = [Math.round(W * sharp), Math.round(H * sharp)];
+        if (canvas.width !== size[0] || canvas.height !== size[1]) [canvas.width, canvas.height] = size;
+        const ui = window.DREAM_WINDOWS.size(), shown = full ? W : Math.max(layout.stageWidth, layout.stageHeight * 16 / 9);
+        hud = { u: ui.k * W / shown, F: ui.F, sx: ui.F ? ui.SX : 36, top: full ? 0 : (shown * H / W - layout.stageHeight) / ui.k };
+        // On a phone the ground stands just over the stick (its top is 142 px up).
+        const ground = (148 + (coarse ? safe.bottom / layout.scale : 0) / ui.k) * hud.u;
+        hud.rise = ui.F ? Math.max(0, ground - 159) : 0;
+        DREAM_CAMERA.foot = ui.F ? 1 - ground / H : .76;
+        if (player && before !== W + H / 1e4 + hud.rise) lookNow();
         $('stage').dataset.layout = layout.portrait ? 'portrait' : layout.coarse ? 'landscape' : 'desktop';
         for (const side of ['left','right','top','bottom']) $('stage').style.setProperty('--safe-'+side,(coarse ? safe[side]/layout.scale : 0)+'px');
+        panel?.fit(ui, $('stage').style);
         orientationGate?.sync(coarse && view.height > view.width);
     }
     function show(id, on = true) {
@@ -156,23 +246,42 @@
     function growthNotice(before) {
         if (level() <= before) return;
         state.hp = maxHP();
-        const points = window.DREAM_PROGRESS.info(state).available;
-        toast('Lv. '+level()+' · 능력 포인트 '+DREAM_PROGRESS.attributeInfo(state).available+'개! 캐릭터창에서 배분해요.'+(points?' 스킬 포인트 '+points+'개도 있어요.':''),5);
-        audio.sfx('memory');
+        const skill = window.DREAM_PROGRESS.info(state).available;
+        moments.levelUp(level(), '레벨 ' + level() + ' · 마음이 가득 찼어요', '마음이 가득 찼어요 · ' + (skill ? '스킬' : '능력') + ' 포인트 +1');
     }
+    // While playing, everything is one line of words (dream-hud.js). Over a window the notice has its own place.
     function toast(text, duration = 3) {
-        $('toast').textContent = text;
+        if (matchMedia('(pointer:coarse)').matches) text = text.replace('공명 버튼 또는 F로', '공명 버튼으로').replace(/ · [A-Z]$/, ''); // no keys on a phone
+        if (!['modal', 'title', 'opening', 'ending'].includes(mode)) return panel.note(text, duration);
+        if (toastNow === text && toastTimer > 0) return;
+        toastNow = text;
         toastTimer = duration;
+        $('toast').textContent = text;
+        $('toast').className = 'note hidden';
+        void $('toast').offsetWidth; // starts the entrance again
         show('toast');
     }
-    function say(text, duration = 5, name = state?.active === 'popo' ? '포포' : '아리') {
-        $('speechText').textContent = text;
-        $('speechName').textContent = name;
-        speechTimer = duration;
-        show('speech');
+    function tickToast(dt) {
+        if (toastTimer <= 0) return;
+        toastTimer -= dt;
+        if (mode === 'play') { panel.note(toastNow, toastTimer); toastTimer = 0; } // its window is gone
+        $('toast').classList.toggle('leaving', toastTimer < .14);
+        if (toastTimer <= 0) show('toast', false);
     }
-    function floatText(text, x, y, color = '#fff4c4') {
-        texts.push({ text, x, y, life: 1.15, max: 1.15, color });
+    function clearToasts() {
+        toastTimer = 0;
+        show('toast', false);
+        panel.hush();
+    }
+    const say = (text, duration = 5, name, fits) => panel.say(text, duration, name, fits);
+    const guide = say; // how-to lines
+    // A number or a word over one foe. New ones climb over those still fresh; dream-marks.js draws them.
+    function mark(foe, text, look = {}) {
+        const fresh = texts.filter(t => t.foe === foe && t.max - t.life < .5), last = fresh[fresh.length - 1];
+        texts.push({ foe, text, dx: look.word ? 0 : last?.dx === 20 ? -20 : 20, up: fresh.length ? (Math.max(...fresh.map(t => t.up)) + 46) % 230 : 0, life: .95, max: .95, ...look });
+    }
+    function floatText(text, x, y, color = '#fff4c4', size = 0) {
+        texts.push({ text, x, y, life: 1.15, max: 1.15, color, size });
     }
     function spark(x, y, count = 14, color = '#ffe3a0', power = 200) {
         for (let i = 0; i < count; i++) {
@@ -200,28 +309,31 @@
     function currentMap() {
         return C.maps[state.map];
     }
-    function memory(id) {
+    function memory(id, quiet = false) { // quiet: it is yours now, found() tells you later
         if (state.memories.includes(id))
             return;
         state.memories.push(id);
-        const m = C.memories.find(m => m.id === id);
-        audio.sfx('memory');
-        toast('반짝 기억 발견 · ' + m.name, 3.8);
-        spark(player.x, player.y - 100, 35, '#fff1a7');
+        if (!quiet) found(id);
         state.light += 10;
         save();
     }
-    const conversation = window.createDreamConversation({settings, images});
+    function found(id) {
+        audio.sfx('memory');
+        toast('반짝 기억 발견 · ' + C.memories.find(m => m.id === id).name, 3.8);
+        spark(player.x, player.y - 100, 35, '#fff1a7');
+    }
+    const conversation = window.createDreamConversation({settings, images, where: () => { if (!player) return null; const p = view().toScreen(player.x, player.y - 45); return { x: p.x / W, y: p.y / H }; }});
     function setMode(next) {
         mode = next;
         if (next !== 'modal') delete $('stage').dataset.modalKind;
         $('stage').dataset.mode = next;
+        $('hud').inert = next !== 'play';
         clearControls();
         autoWalk = false;
-        show('hud', next === 'play' || next === 'dialogue' || next === 'modal' || next === 'fail');
+        show('hud', ['play', 'dialogue', 'modal', 'fail', 'scene'].includes(next));
     }
     function makePlayer(x) {
-        return { x, y: GROUND, vx: 0, vy: 0, facing: 1, grounded: true, coyote: .12, jumpBuffer: 0, invincible: 1, attackT: 0, attackLength: .38, dodgeT: 0, combo: 0, comboT: 0, walkTime: 0, walkBlend: 0, lean: 0, landSquash: 0, groundY: GROUND, pendingStrike: null, stepDistance: 0, attackBuffer: 0, hitT: 0, recoilV: 0, climbDetachT: 0, moveAxis: 0, motionSpeed: 0, chargeHeld: false, chargeT: 0, chargeLevel: 0, chargeReady: false, airJumpUsed: false, airJumpT: 0, plungeUsed: false, plunge: null, plungeLandT: 0 };
+        return { x, y: GROUND, vx: 0, vy: 0, facing: 1, grounded: true, coyote: .12, jumpBuffer: 0, invincible: 1, attackT: 0, attackLength: .38, dodgeT: 0, combo: 0, comboT: 0, walkTime: 0, walkBlend: 0, lean: 0, landSquash: 0, groundY: GROUND, pendingStrike: null, stepDistance: 0, attackBuffer: 0, hitT: 0, recoilV: 0, climbDetachT: 0, moveAxis: 0, motionSpeed: 0, chargeHeld: false, chargeT: 0, chargeLevel: 0, chargeReady: false, airJumpUsed: false, airJumpT: 0, plungeUsed: false, plunge: null, plungeLandT: 0, counterT: 0, trail: [], trailT: 0 };
     }
     // Repeat encounters keep their first-clear records for story gates.
     function canRespawnEnemy(e) {
@@ -229,9 +341,78 @@
         return !!(e.wild || (e.repeatAfter && (state.flags[e.repeatAfter] || state.flags.w2_completed)));
     }
     function makeEnemies() {
+        casts = []; slowT = 0;
         return currentMap().enemies.map(e => ({ ...e, home: e.x, y: e.y ?? GROUND, floorY: e.y ?? GROUND, hp: Math.round(C.creatures[e.type].hp * (e.hpScale || 1)), max: Math.round(C.creatures[e.type].hp * (e.hpScale || 1)), dead: !canRespawnEnemy(e) && state.killed.includes(e.id), fade: 0, hurt: 0, stun: 0, timer: e.type === 'boss' ? 2.2 : 1 + Math.random(), windup: 0, phase: 'rest', phaseT: 2.4, pattern: 0, face: -1, zone: null, elapsed: Math.random() * 4 })).map(e=>window.DREAM_BOSS?.is(e)&&!e.dead?DREAM_BOSS.initialize(e):e);
     }
+    // The world corner at the top left of the screen. Every place that needs the edges asks view().
+    const view = () => window.dreamView(camera, cameraY, zoom, push, W, H);
+    const cameraAt = (x, share) => clamp(x - W / zoom * share, 0, currentMap().width - W / zoom);
+    const cameraYAt = y => wide ? Math.max(-650, y - H / zoom * (mode === 'dialogue' ? Math.min(DREAM_CAMERA.talkFoot, DREAM_CAMERA.foot) : DREAM_CAMERA.foot)) : clamp(y - 570 + hud.rise, -650, hud.rise);
+    const lite = () => settings.quality === 'lite' || settings.quality === 'auto' && (autoLite || matchMedia('(pointer:coarse)').matches);
+    // The great worry being fought right now: both of you stay in the picture.
+    const asking = () => !$('interactHint').classList.contains('hidden');
+    const rival = () => $('bossHud').classList.contains('hidden') ? null : enemies.find(e => isBossFoe(e) && !e.dead);
+    function between() {
+        const foe = rival(), room = Math.max(0, W / zoom / 2 - DREAM_CAMERA.heroRoom);
+        return foe ? player.x + clamp((foe.x - player.x) / 2, -room, room) : null;
+    }
+    // How close the camera wants to stand right now (scene-art.js), and how fast it gets there.
+    function lens() {
+        if (!wide) return ['walk', 1];
+        const p = player, still = settings.reducedMotion;
+        const kind = !$('bossHud').classList.contains('hidden') ? 'boss'
+            : mode === 'dialogue' ? 'talk'
+            : impacts.some(v => v.look === 'burst') ? 'burst'
+            : !still && p.chargeHeld && p.chargeT > .3 ? 'charge'
+            : !still && p.chargeLevel > 0 && p.attackT > 0 ? 'release'
+            : p.climbing ? 'climb' : footY < GROUND - 5 ? 'upper' : 'walk';
+        const foe = kind === 'boss' && rival();
+        return [kind, foe ? clamp(W / (Math.abs(foe.x - p.x) + DREAM_CAMERA.bossRoom), DREAM_CAMERA.bossFar, DREAM_CAMERA.boss) : DREAM_CAMERA[kind]];
+    }
+    function updateCamera(dt) {
+        if (!wide) {
+            if (mode !== 'play') return;
+            cameraY += (cameraYAt(player.y) - cameraY) * Math.min(1, dt * 5);
+            const both = between();
+            camera += ((both === null ? cameraAt(player.x + player.vx * .055, .42) : cameraAt(both, .5)) - camera) * Math.min(1, dt * 5.5);
+            return;
+        }
+        const K = DREAM_CAMERA, [kind, target] = lens(), before = zoom;
+        zoom += (target - zoom) * Math.min(1, dt * (K.speed[kind] || K.speed.other));
+        // Coming closer or stepping back leaves the middle of the screen, and the height of the feet, where they were.
+        camera += W / 2 * (1 / before - 1 / zoom);
+        cameraY += H * K.foot * (1 / before - 1 / zoom);
+        // A hop does not rock the picture: the floor under the feet leads, unless the hero leaves its band.
+        footY = player.grounded || player.climbing ? player.y : clamp(footY, player.y, player.y + 130);
+        cameraY += (cameraYAt(footY) - cameraY) * Math.min(1, dt * K.y);
+        const ahead = Math.abs(player.vx) > 40 ? K.run : K.stand;
+        camera += (cameraAt(between() ?? player.x + player.facing * ahead, .5) - camera) * Math.min(1, dt * K.x);
+        camera = clamp(camera, 0, currentMap().width - W / zoom);
+    }
+    // Straight to where it belongs: a new place, or a window of another size.
+    function lookNow() {
+        zoom = wide ? DREAM_CAMERA[footY < GROUND - 5 ? 'upper' : 'walk'] : 1;
+        cameraY = cameraYAt(wide ? footY : player.y);
+        camera = wide ? cameraAt(player.x + player.facing * DREAM_CAMERA.stand, .5) : cameraAt(player.x, .4);
+    }
+    // 'Auto' quality steps down by itself when frames keep coming late. If that brings no speed (a 30 Hz screen, a
+    // battery saver), it steps back up and leaves the picture alone from then on.
+    function watchFrames(ms) {
+        if (!wide || mode !== 'play' || settings.quality !== 'auto' || document.hidden || ms > 400) { slowFrames = 0; return; }
+        if (autoLite && !paceBefore || paceBefore < 0) return;
+        pace += (ms - pace) * .03;
+        slowFrames = autoLite || ms > DREAM_QUALITY.slow ? slowFrames + ms / 1000 : Math.max(0, slowFrames - ms / 1000 * 2);
+        if (slowFrames <= DREAM_QUALITY.sec) return;
+        slowFrames = 0;
+        if (!autoLite) { paceBefore = pace; autoLite = true; }
+        else if (pace > paceBefore * .9) { paceBefore = -1; autoLite = false; }
+        else { paceBefore = 0; return; }
+        fit();
+    }
     function enterMap(index, fromRight = false, x = null, y = GROUND) {
+        if (state.story && index !== state.map) { storyT = 0; return; } // the talk belongs to this place
+        // The light is asked before the harbour hears of it, whichever road leads there; then the road goes on.
+        if (index > 1 && unasked()) return startDialogue('askLight', () => { OWED.askLight(); enterMap(index, fromRight, x, y); });
         remaster?.stopVoice();
         state.map = index;
         world2?.sync();
@@ -241,8 +422,8 @@
         player.y = y;
         player.groundY = y;
         state.y = y;
-        cameraY = clamp(y - 570, -650, 0);
-        camera = clamp(player.x - W * .4, 0, C.maps[index].width - W);
+        footY = y;
+        lookNow();
         companion = { x: player.x - 100, y: GROUND, vx: 0, vy: 0, facing: 1, grounded: true, groundY: GROUND, walkTime: 0, walkBlend: 0, lean: 0, jumpDelay: 0 };
         pet = { x: Math.max(65,player.x - 90), y, vx:0, vy:0, grounded:true, facing:player.facing, walkTime:0, recall:0 };
         enemies = makeEnemies();
@@ -250,6 +431,10 @@
         waves = [];
         rings = [];
         texts = [];
+        impacts = [];
+        hitstop = 0;
+        DREAM_BODY.calm();
+        rpg.breakCombo();
         autoWalk = false;
         Object.keys(cooldowns).forEach(k => cooldowns[k] = k === 'skill' ? state.growth.skillCD : 0);
         if (!state.visited.includes(index))
@@ -258,115 +443,98 @@
             state.hp = maxHP();
         rpg.petProgress('map',index);
         transition = .45;
-        splashTimer = 2.1;
-        $('zoneSplash').querySelector('b').textContent = C.maps[index].name;
-        show('zoneSplash');
+        if (mode !== 'modal' && state.flags.introSeen) moments.zone(C.maps[index].name, index >= 10 ? '두 번째 밤' : '첫 번째 밤');
         lastQuest = -1;
+        countHold = 0;
+        panel.unfold();
         updateHUD();
         save();
     }
     function start(fresh = false, hero = 'ari') {
         if (!window.DREAM_W2_PREVIEW && opening && !opening.canStart()) { opening.open(); return; }
-        if (!gameAssetsReady) { waitForGameAssets(fresh,hero); return; }
         sessionStarted = true;
         audio.unlock();
         state = fresh ? defaultState() : loadSave() || defaultState();
         if (fresh)
             state.active = hero;
+        panel.clear();
         show('title', false);
-        show('ending', false);
         show('modal', false);
         enterMap(state.map, false, state.x, state.y ?? GROUND);
         setMode('play');
         if (!state.flags.introSeen) {
-            startDialogue('intro', () => {
+            state.flags.shortStart = true; // three lines, then the beach; the rest is told on the way (C.told)
+            startDialogue('firstStep', () => {
                 state.flags.introSeen = true;
                 save();
-                say('← → 또는 A, D로 이동해 보자. 등대는 오른쪽이야!');
+                guide(controls?.touch ? '왼손 스틱으로 움직여 봐!' : '← → 로 움직여 봐!');
             });
         }
         else if (state.killed.includes('boss1') && !state.flags.bossRecovered) {
-            rpg.recoverJournal();
+            rpg.recoverJournal(.5);
         }
+        else if (state.story)
+            storyT = .5;
         else
-            say(state.flags.metLumen ? '꿈나침반이 있지? 왼쪽 목표와 오른쪽 지도로 다음 길을 확인해 봐.' : '다시 왔구나! 우리 순찰을 계속하자.');
+            state.flags.metLumen ? settings.compassTold || panel.hint('꿈나침반이 있지? 왼쪽 목표와 오른쪽 지도로 다음 길을 확인해 봐.', () => { settings.compassTold = true; saveSettings(); }) : say('다시 왔구나! 우리 순찰을 계속하자.');
     }
-    async function waitForGameAssets(fresh,hero){
-        if(pendingEntry)return;
-        const request=pendingEntry={fresh,hero};
-        setMode('loading');show('title',false);show('modal',false);show('loading');
-        entryLoader=window.createDreamLoading({root:$('loading'),settings});
-        entryLoader.progress(assetStatus.loaded,assetStatus.total);
-        await gameAssetTask;
-        if(pendingEntry!==request)return;
-        if(assetStatus.failed.length){entryLoader.fail(assetStatus.failed.length);return;}
-        entryLoader.finish();entryLoader=null;pendingEntry=null;show('loading',false);
-        start(fresh,hero);
-    }
-    async function prepareGameImages(){
-        let cursor=0;
-        async function worker(){while(cursor<imageKeys.length){const key=imageKeys[cursor++];await new Promise(resolve=>{
-            const img=new Image();img.decoding='async';img.fetchPriority='low';images[key]=img;
-            img.onload=()=>{const size=window.DREAM_EQUIPMENT.bodySizes[key];if(size&&(img.width!==size[0]||img.height!==size[1])){const body=document.createElement('canvas');[body.width,body.height]=size;body.getContext('2d').drawImage(img,0,0,...size);images[key]=body;}assetStatus.loaded++;entryLoader?.progress(assetStatus.loaded,assetStatus.total);const note=$('titlePreparation');if(note)note.textContent=`모험 자료 준비 중 · ${Math.floor(assetStatus.loaded/assetStatus.total*100)}%`;resolve();};
-            img.onerror=()=>{assetStatus.failed.push(key);resolve();};
-            img.src=window.DREAM_ART_V49.files[key]||'assets/'+key+'.webp';
-        });}}
-        await Promise.all(Array.from({length:6},worker));
-        gameAssetsReady=assetStatus.failed.length===0;
-        const note=$('titlePreparation');if(note){note.hidden=gameAssetsReady;note.textContent=gameAssetsReady?'':'일부 자료를 받지 못했어요. 입장할 때 다시 안내해 드릴게요.';}
-        return gameAssetsReady;
+    // Told again whole: the light's voice, the voiced arrival, then a last thought. Skipping any of them ends it.
+    function firstNight(onDone) {
+        const parts = ['opening-' + state.active, 'intro', 'departure-' + state.active];
+        const next = skipped => skipped || !parts.length ? onDone() : startDialogue(parts.shift(), next);
+        next();
     }
     function toTitle() {
         remaster?.stopVoice();
         if (state)
             save();
         sessionStarted = false;
+        clearToasts();
         setMode('title');
         show('hud', false);
         show('dialogue', false);
-        show('ending', false);
         show('modal', false);
-        show('zoneSplash', false);
-        show('speech', false);
+        moments.clear();
+        panel.clear();
+        window.DREAM_WINDOWS.mount('');
         show('title');
         const s = loadSave();
-        show('continueButton', !!s);
-        DREAM_LOBBY_UI.title(!!s);
-        $('saveSummary').textContent = s ? `${C.maps[s.map].name} · 반짝 기억 ${s.memories.length}/${C.memories.length} · 자동 저장됨` : '키보드와 터치로 플레이 · 자동 저장';
+        if (!s) window.DREAM_WINDOWS.warm('character');
+        titleScene?.show(!!s, s && brief(s));
     }
+    // One record in a few words, for the title and for the card that asks before it is gone.
+    const brief = s => ({ hero: s.active, name: `${s.active === 'popo' ? '포포' : '아리'} · Lv. ${window.DREAM_PROGRESS.level(s)}`,
+        line: `${C.maps[s.map].name} · 반짝 기억 <em>${s.memories.length} / ${C.memories.length}</em> · 꿈도장 <em>${s.claimed.length} / ${C.quests.length}</em>` });
     function newGame() {
-        if (!window.DREAM_W2_PREVIEW && opening && !opening.canStart()) { opening.open(); return; }
-        if (loadSave()) {
-            openModal('new', '새로운 꿈을 시작할까요?', '<p>현재 순찰의 진행 기록이 새 기록으로 바뀝니다.<br>이어서 진행하려면 돌아가기를 눌러주세요.</p><div class="modal-actions"><button class="primary" id="confirmNew">새 순찰 시작</button><button class="secondary" id="cancelNew">돌아가기</button></div>');
-            $('confirmNew').onclick = () => {
-                closeModal();
-                world.selectHero(hero => start(true, hero));
-            };
-            $('cancelNew').onclick = closeModal;
-        }
+        audio.unlock();
+        if (!window.DREAM_W2_PREVIEW && opening && !opening.canStart()) { opening.prime(); titleScene.leave(() => opening.open()); return; }
+        const old = loadSave(), choose = () => world.selectHero(hero => start(true, hero));
+        // Whoever has an old record but never saw this film sees it once, after saying yes to a new patrol.
+        if (old) window.DREAM_SMALL.fresh({ openModal }, { ...brief(old), back: closeModal, go() { closeModal(); if (!window.DREAM_W2_PREVIEW && opening && !opening.inspect().seen) { opening.prime(); opening.open(choose); } else choose(); } });
         else
             world.selectHero(hero => start(true, hero));
     }
     function startDialogue(key, onDone = () => {
     }) {
         dialogueKey = key;
-        dialogue = C.dialogue[key].map(([who, line]) => [C.remoteScenes.includes(key) && ['ari', 'popo'].includes(who) ? state.active : who, line]);
+        const told = !replaying && state.flags.shortStart && C.told[key]?.(state.active) || C.dialogue[key].map((_, i) => [key, i]);
+        dialogue = told.map(([from, at]) => { const [who, line] = C.dialogue[from][at]; return [who === 'me' || C.remoteScenes.includes(key) && ['ari', 'popo'].includes(who) ? state.active : who, line, from, at]; });
         dialogueIndex = 0;
         dialogueDone = onDone;
-        dialogueBefore = mode === 'title' ? 'title' : 'play';
+        dialogueBefore = sessionStarted ? 'play' : 'title';
         setMode('dialogue');
-        show('zoneSplash', false);
-        show('speech', false);
+        if (player) player.pendingStrike = null;
+        moments.interrupt();
+        panel.hush(true);
         show('dialogue');
         renderDialogue();
         $('dialogueNext').focus({ preventScroll: true });
     }
     function renderDialogue() {
-        const [who, line] = dialogue[dialogueIndex];
-        const names = {...window.DREAM_WORLD2_NAMES,ari:'아리',popo:'포포',lumen:'루멘 반장',madeleine:'마들렌',post:'뒤뚱',narrator:'잠의 바다'};
-        const art = {...window.DREAM_WORLD2_PORTRAITS,ari:'ari',popo:'popoFrontV41',lumen:'npcLumen',madeleine:'npcBaker',post:'npcPost'};
-        conversation.render({who,name:names[who]||who,portrait:images[art[who]]?.src,line,index:dialogueIndex,total:dialogue.length,active:state.active,key:dialogueKey});
-        remaster.readVoice(dialogueKey, dialogueIndex, who, line);
+        const [who, line, from, at] = dialogue[dialogueIndex];
+        const names = {...window.DREAM_WORLD2_NAMES,ari:'아리',popo:'포포',lumen:'루멘 반장',madeleine:'마들렌',post:'뒤뚱',narrator:'잠의 바다',spark:'작은 빛'};
+        conversation.render({who,name:names[who]||who,line,cast:dialogue.map(l=>l[0]),index:dialogueIndex,at,total:dialogue.length,active:state.active,key:from,replay:!sessionStarted||replaying});
+        remaster.readVoice(from, at, who, line);
     }
     function nextDialogue(skip = false) {
         if (mode !== 'dialogue')
@@ -378,46 +546,43 @@
         }
         remaster.stopVoice();
         show('dialogue', false);
+        conversation.close();
         const done = dialogueDone;
         dialogue = null;
         dialogueDone = null;
         setMode(dialogueBefore);
-        player.invincible = 1.4;
-        done?.();
-        updateHUD();
-    }
-    function finishStory() {
-        rpg.recoverJournal();
+        if (player) player.invincible = 1.4;
+        const heard = sessionStarted && !replaying && state.story === dialogueKey;
+        if (heard) state.story = '';
+        done?.(skip);
+        if (heard) save();
+        if (sessionStarted) updateHUD();
     }
     function showEnding() {
+        moments.clear();
+        clearToasts();
+        ending.open();
+        audio.sfx('nightEnd');
         setMode('ending');
-        show('hud', false);
-        show('ending');
-        show('zoneSplash', false);
-        show('toast', false);
-        audio.sfx('clear');
-        $('endingStats').innerHTML = `<span>✦ 첫 밤의 지킴이</span><span>정화 ${state.killed.length} / ${C.maps.reduce((n, m) => n + m.enemies.filter(e => !e.wild).length, 0)}</span><span>반짝 기억 ${state.memories.length} / ${C.memories.length}</span><span>전한 마음 ${['herbsDelivered', 'replyDelivered', 'beaconsRewarded'].filter(f => state.flags[f]).length} / 3</span><span>최고 ${state.rpg.stats.bestCombo} 콤보</span>`;
-        $('exploreButton').textContent=C.chapterBridge?.next(state)?'항구로 · 다음 밤 준비하기':'항구에서 더 탐험하기';
-        $('exploreButton').focus({ preventScroll: true });
     }
-    function openModal(kind, title, html, eyebrow = 'DREAM KEEPER') {
+    function openModal(kind, title, html) {
         remaster?.stopVoice();
-        $('modal').querySelector('.modal-card > .hero-confirm')?.remove();
         const wasOpen=!$('modal').classList.contains('hidden');
-        if(!wasOpen)lastFocus = document.activeElement;
+        clearTimeout(closing); $('modal').classList.remove('closing'); $('modal').inert = false; // window to window: only the contents change
+        if (!wasOpen) { lastFocus = document.activeElement; audio.sfx('open'); }
         $('modal').dataset.refresh=String(wasOpen);
         menuBackdropDirty=true;
         if (mode !== 'modal')
             beforeModal = mode;
         modalKind = kind;
         mode = 'modal';
+        $('hud').inert = true;
         $('stage').dataset.mode = 'modal';
         $('modal').dataset.kind = kind;
         $('stage').dataset.modalKind = kind;
         clearControls();
         autoWalk = false;
         $('modalTitle').textContent = title;
-        $('modalEyebrow').textContent = eyebrow;
         $('modalContent').innerHTML = html;
         $('modalContent').scrollTop = 0;
         window.DreamKit?.mount(kind, page => {
@@ -425,150 +590,67 @@
             if(page===modalKind)return;
             mode=beforeModal;
             ({bag:()=>rpg.bag(),characterDetail:()=>rpg.details(),wardrobe:()=>world.wardrobe(),growth:()=>growthUI.open(),pets:()=>rpg.pets()})[page]?.();
-        }, state.map);
-        if(kind==='character'){const confirm=$('modalContent').querySelector('.hero-confirm');if(confirm)$('modalContent').after(confirm);}
+        }, state && beforeModal === 'play' ? window.DREAM_PROGRESS.info(state).available : 0, state?.pets?.egg?.warmth >= 8);
         show('modal');
         $('modal').querySelector('.modal-card').scrollTop = 0;
         $('modalClose').focus({ preventScroll: true });
     }
-    function closeModal() {
-        show('modal', false);
+    // The night goes on at once; the window only fades out over it.
+    let closing = 0;
+    function closeModal(now = false) {
+        const box = $('modal'), gone = () => { box.classList.remove('closing'); box.inert = false; show('modal', false); window.DREAM_WINDOWS.mount(''); };
+        clearTimeout(closing); audio.sfx('close');
+        if (now === true || beforeModal !== 'play' || settings.reducedMotion || matchMedia('(prefers-reduced-motion:reduce)').matches) gone();
+        else { box.classList.add('closing'); box.inert = true; closing = setTimeout(gone, 180); }
         mode = beforeModal;
+        $('hud').inert = mode !== 'play';
         $('stage').dataset.mode = mode;
         delete $('stage').dataset.modalKind;
         modalKind = '';
         clearControls();
         lastFocus?.focus?.({ preventScroll: true });
     }
-    function help() {
-        openModal('help', '오늘 밤의 순찰 방법', '<div class="help-grid">' + [['이동', '← →'], ['이단 점프', 'Space → Space'], ['내려찍기', '공중에서 A'], ['사다리', '↑ ↓'], ['탐험 지도', 'L'], ['세계의 기록', 'V'], ['정화 공격', 'A'], ['선택 스킬', 'S'], ['캐릭터 · 장비', 'C'], ['대시', 'D / ←← · →→'], ['대화 · 포털', 'E'], ['간식 · 회복', 'Q'], ['지도 · 수첩', 'M / N'], ['작은 꿈 친구들', 'P'], ['가방', 'W / I'], ['공명 정화', 'F']].map(([a, b]) => `<div class="help-item"><span>${a}</span><kbd>${b}</kbd></div>`).join('') + '</div><div class="hint-block">공중에서 점프를 다시 누르면 한 번 더 뛰어요. 공중에서 정화 버튼이나 A를 누르면 아래로 내려찍어요. 대시로 내려찍기를 취소할 수도 있어요.<br>지상에서 정화 버튼이나 A를 짧게 눌렀다 놓으면 기본 공격, 길게 모았다 놓으면 강한 공격이 나가요. 반짝이는 신호에 놓으면 최대 위력! 점프·대시로 모으기를 취소할 수 있어요.<br>같은 방향키(←/→)를 빠르게 두 번 누르거나 D로 대시해요. 대시 버튼의 게이지가 가득 차면 다시 쓸 수 있어요. 기본 대기시간은 1.35초이며 ‘답장을 싣는 바람’ 부적으로 줄일 수 있어요.<br>반짝이는 발판 위에는 기억 조각이 숨어 있어요.<br>먼지대장의 바닥 예고를 보면 점프하거나 대시하세요.<br>정화하며 꿈빛 공명을 채우면 F로 기억의 힘을 펼쳐요.<br>가방 W에서 장비를 장착하고 도시락을 사용해보세요.<br>터치 화면에서는 왼손 스틱으로 이동하고 위아래로 사다리를 타요. 오른손으로 정화를 짧게 눌렀다 놓거나, 길게 모아 강한 공격을 쓸 수 있어요. 이동 중 점프·대시도 함께 사용할 수 있어요. 점프를 짧게 누르면 낮게, 길게 누르면 높이 뛰어요. 왼쪽 위 캐릭터 얼굴에서 장비와 동작별 착용 모습을 확인하고 옷장으로 이동할 수 있어요. 진행은 이 브라우저에 자동 저장됩니다.</div>');
-    }
-    function pause() {
-        if (mode === 'modal') {
-            closeModal();
-            return;
-        }
-        if (mode !== 'play')
-            return;
+    function pause(page) {
+        if (mode === 'modal') return closeModal();
+        if (mode !== 'play') return;
+        replaying = false;
         save();
-        openModal('pause', '잠깐, 별을 바라볼까요?', '<p>순찰은 여기서 잠시 쉬고 있어요. 준비되면 계속해요.</p><label class="settings-row"><span>게임 소리<small>선택한 소리 설정을 다음 접속에도 유지해요.</small></span><input type="checkbox" id="soundSetting"></label><div class="audio-levels"><label class="settings-row"><span>전체 음량</span><input type="range" id="volumeSetting" min="0" max="100" aria-label="소리 크기"></label><label class="settings-row"><span>배경음악</span><input type="range" id="musicVolumeSetting" min="0" max="100" aria-label="배경음악 음량"></label><label class="settings-row"><span>효과음</span><input type="range" id="effectsVolumeSetting" min="0" max="100" aria-label="효과음 음량"></label><label class="settings-row"><span>인물 대사</span><input type="range" id="voiceVolumeSetting" min="0" max="100" aria-label="인물 대사 음량"></label></div><a class="text-button audio-room-link" href="audio-room.html" target="_blank" rel="noopener">소리 감상실 · 음악 출처 ↗</a><a class="text-button audio-room-link" href="copyright.html" target="_blank" rel="noopener">© Aznail (김광석) · 저작권 안내 ↗</a><label class="settings-row"><span>편안한 연출<small>화면 흔들림과 입자 움직임을 줄여요.</small></span><input type="checkbox" id="motionSetting"></label><label class="settings-row"><span>큰 글씨<small>대사와 수첩 글씨를 키워요.</small></span><input type="checkbox" id="textSetting"></label><div class="pause-actions"><button id="resume" class="primary">순찰 계속하기 →</button><button id="pauseHelp" class="secondary">조작 방법</button><button id="backTown" class="secondary">항구로 돌아가기</button><button id="backTitle" class="secondary">저장하고 타이틀로</button></div>');
-        $('soundSetting').checked = settings.sound;
-        $('volumeSetting').value = settings.volume * 100;
-        for(const k of ['musicVolume','effectsVolume','voiceVolume']){$(k+'Setting').value=settings[k]*100;$(k+'Setting').oninput=e=>{settings[k]=Number(e.target.value)/100;saveSettings();};}
-        $('motionSetting').checked = settings.reducedMotion;
-        $('textSetting').checked = settings.largeText;
-        $('soundSetting').onchange = e => {
-            setSound(e.target.checked);
-        };
-        $('volumeSetting').oninput = e => {
-            settings.volume = Number(e.target.value) / 100;
-            saveSettings();
-        };
-        $('motionSetting').onchange = e => {
-            settings.reducedMotion = e.target.checked;
-            saveSettings();
-        };
-        $('textSetting').onchange = e => {
-            settings.largeText = e.target.checked;
-            saveSettings();
-        };
-        $('resume').onclick = closeModal;
-        $('pauseHelp').onclick = () => {
-            closeModal();
-            help();
-        };
-        $('backTitle').onclick = toTitle;
-        const returnToVillage = state.map >= 10 && (state.visited.includes(11) || state.flags.w2_proofingYard);
-        const patrolReward = returnToVillage && window.DREAM_W2_PATROL?.ready(state);
-        $('backTown').textContent = patrolReward ? '광장으로 · 순찰 보상 받기' : returnToVillage ? '몽글 광장으로 돌아가기' : '항구로 돌아가기';
-        $('backTown').disabled = !returnToVillage && !state.flags.metLumen;
-        $('backTown').onclick = () => {
-            closeModal();
-            enterMap(returnToVillage ? 11 : 2, false, returnToVillage ? (patrolReward ? 2890 : 1190) : null);
-            save();
-        };
+        rest.open(page);
     }
-    function openMap() {
-        if (mode === 'modal' && modalKind === 'map') {
-            closeModal();
-            return;
-        }
-        world.map();
+    // The four stories, for the title and for a rest. Only what was lived through is open.
+    function stories(s = sessionStarted ? state : loadSave()) {
+        const art = i => window.DREAM_ART_V49.files[C.maps[i]?.backdrop];
+        return [{ key: 'film', name: '첫 영상', line: '잠든 마음에 찾아온<br>작은 꿈빛', art: 'assets/entry-dream-sea.webp', open: true },
+            { key: 'first', name: '첫 번째 밤의 시작', line: '작은 빛의 목소리', art: art(0), open: !!s?.flags.introSeen },
+            { key: 'relight', name: '첫 번째 밤의 끝', line: '다시 켜진 등대', art: art(2), open: !!s?.flags.completed },
+            { key: 'w2-twoApplications', name: '두 번째 밤의 끝', line: '두 장의 신청서', art: art(10), open: !!s?.flags.w2_completed }];
     }
+    function replay(key) {
+        const resting = sessionStarted;
+        closeModal(true);
+        replaying = resting;
+        if (key === 'film') { opening.open(); return; }
+        if (!resting) { state = loadSave(); show('title', false); }
+        const done = resting ? () => pause('story') : toTitle;
+        key === 'first' ? firstNight(done) : startDialogue(key, done);
+    }
+    // The four pages are in dream-journal.js.
     function journal(tab = 'missions') {
-        if (mode === 'modal' && modalKind === 'journal' && tab === 'toggle') {
-            closeModal();
-            return;
-        }
-        if (mode !== 'play' && !(mode === 'modal' && modalKind === 'journal'))
-            return;
-        if (tab === 'toggle')
-            tab = 'missions';
-        let content = '';
-        if (tab === 'missions') {
-            const firstNight=(C.chapterBridge?C.chapterBridge.journal(state):'')+world.missionsHTML();
-            content=state.map>=10&&window.DREAM_WORLD2?.journalHTML?DREAM_WORLD2.journalHTML(state,journey.instruction())+'<details class="w2-first-record"><summary>첫 번째 밤 · 이전 의뢰 보기</summary>'+firstNight+'</details>':firstNight;
-        }
-        else if (tab === 'memories') {
-            content = '<div class="memory-grid">' + C.memories.map(m => {
-                const own = state.memories.includes(m.id);
-                return `<article class="memory-card ${own ? '' : 'locked'}"><span>${own ? m.icon : '✧'}</span><b>${own ? m.name : '아직 만나지 못한 기억'}</b><p>${own ? m.description : m.hint}</p></article>`;
-            }).join('') + '</div>' + (state.flags.completed ? '<div class="modal-actions"><button id="friendship" class="secondary">포포의 짧은 우정 이야기 ↗</button></div>' : '');
-        }
-        else if (tab === 'people') {
-            content = rpg.sideHTML();
-        }
-        else {
-            content = '<div class="creature-list">' + Object.entries(C.creatures).map(([key, c]) => {
-                const seen = C.maps.flatMap(m => m.enemies).some(e => e.type === key && state.killed.includes(e.id));
-                const pair=window.DREAM_WORLD2_ART?.pairs[key.replace(/^w2_/,'')];
-                const frame=pair&&(seen?pair.calm:pair.hostile);
-                const art=frame?{key:frame.key,frames:frame.frames,size:frame.sheetSize}:window.DREAM_DUNGEON_ART?.[key];
-                const portrait=art?`<svg viewBox="${art.frames[0].join(' ')}" role="img" aria-label="${c.name}" style="width:110px;height:110px;flex-shrink:0;opacity:${seen?1:.35}"><image href="${frame?DREAM_ART_V49.files[art.key]:`assets/${art.key}.png`}" width="${art.size[0]}" height="${art.size[1]}"/></svg>`:`<img src="assets/${key}.webp" alt="${c.name}" style="opacity:${seen?1:.35}">`;
-                return `<article class="creature-card">${portrait}<div><b>${c.name}</b><p>${seen ? '“' + (pair?C.regionCreatures[key.slice(3)].hint:c.worry) + '”<br>' + (pair?'걱정을 걷어 내고 본래 모습을 되찾았어요.':c.memory) : '처음 정화하면 걱정의 정체를 알 수 있어요.'}</p></div></article>`;
-            }).join('') + '</div>';
-        }
-        openModal('journal', '지킴이 수첩', `<div class="journal-tabs"><button data-tab="missions" class="${tab === 'missions' ? 'active' : ''}">${state.map>=10?'두 번째 밤 의뢰':'첫 순찰 의뢰'}</button><button data-tab="memories" class="${tab === 'memories' ? 'active' : ''}">반짝 기억 ${state.memories.length}/${C.memories.length}</button><button data-tab="creatures" class="${tab === 'creatures' ? 'active' : ''}">어둑이 도감</button><button data-tab="people" class="${tab === 'people' ? 'active' : ''}">마을의 부탁</button></div>${content}`, 'OUR LITTLE MEMORIES');
-        document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => journal(b.dataset.tab));
-        document.querySelectorAll('[data-claim]').forEach(b => b.onclick = () => {
-            const i = Number(b.dataset.claim);
-            if (!questComplete(i) || state.claimed.includes(i))
-                return;
-            state.claimed.push(i);
-            state.light += C.quests[i].reward;
-            rpg.add('cookie', 1, false);
-            audio.sfx('stamp');
-            toast('순찰 완료—! 꿈빛 +' + C.quests[i].reward + ' · 간식 +1');
-            save();
-            journal('missions');
-            updateHUD();
-        });
-        if ($('friendship'))
-            $('friendship').onclick = () => {
-                closeModal();
-                startDialogue('friendship');
-            };
+        const open = mode === 'modal' && modalKind === 'journal';
+        if (tab === 'toggle' && open) return closeModal();
+        if (mode === 'play' || open) notebook.open(tab === 'toggle' ? 'missions' : tab);
     }
     function fail() {
+        const foe = enemies.find(e => isBossFoe(e) && !e.dead && e.bossStage);
         setMode('fail');
+        // Whoever leaves from here comes back as 'again' would: a full heart, at the way in or at the last place earned.
+        const back = window.DREAM_W2_ROUTES?.retryPoint(state), y = back?.y ?? GROUND;
+        state.hp = maxHP();
+        Object.assign(player, { x: back?.x ?? 180, y, groundY: y, grounded: true });
         save();
         beforeModal = 'fail';
-        openModal('fail', '꿈에서 깼어요!', '<p>다시 잠들까요?<br>찾아낸 기억과 정화한 마음은 그대로 남아 있어요.</p><div class="modal-actions"><button id="retry" class="primary">다시 꿈꾸기 <kbd>R</kbd></button><button id="failTitle" class="secondary">타이틀로</button></div>', '괜찮아요, 잠깐 쉬어가요');
-        const checkpoint = window.DREAM_W2_ROUTES?.retryPoint(state);
-        if (checkpoint) {
-            const location = document.createElement('p');
-            location.id = 'retryLocation';
-            location.textContent = '다시 시작할 곳 · ' + checkpoint.label;
-            $('retry').closest('.modal-actions').before(location);
-        }
+        window.DREAM_SMALL.fail({ openModal }, { hero: state.active, stage: foe?.bossStage || 0, memories: state.memories.length, freed: state.killed.length, light: state.light, where: back?.label, retry, leave() { state.hp = maxHP(); save(); show('modalClose'); toTitle(); } });
         show('modalClose', false);
-        $('retry').onclick = retry;
-        $('failTitle').onclick = () => {
-            state.hp = maxHP();
-            save();
-            show('modalClose');
-            toTitle();
-        };
     }
     function retry() {
         show('modal', false);
@@ -584,31 +666,48 @@
         if (mode === 'play')
             rpg.quickHeal();
     }
+    // The shield answers the blow it stops.
+    function riposte() {
+        const R = window.DREAM_PROGRESS.riposte, feedback = DREAM_COMBAT.withWeight(DREAM_COMBAT.profile(state, 'skill-guard'), 'skill', { push: R.push, draw: false });
+        player.skillShield--;
+        if (!player.skillShield) player.skillShieldT = 0;
+        player.invincible = .45;
+        fx(player.x, player.y, 'riposte', { follow: true });
+        audio.sfx('playerGuard');
+        floatText('되받기!', player.x, player.y - 150, '#c8ffe9', 26);
+        rpg.gainResonance(R.gauge);
+        state.growth.skillCD = Math.max(0, state.growth.skillCD - R.refund);
+        for (const e of enemies) if (!e.dead && Math.abs(e.x - player.x) < R.range && Math.abs(e.y - player.y) < 160) {
+            if (isBossFoe(e)) e.poise = (e.poise || 0) + R.poise;
+            hit(e, player.shieldPower, 'skill', feedback, null);
+        }
+        updateHUD();
+    }
     function damage(amount = 1, sourceX = player.x + player.facing) {
         if (player.invincible > 0 || player.dodgeT > 0 || mode !== 'play')
             return;
-        if (player.skillShield && player.skillShieldT > 0) {
-            player.skillShield = false; player.skillShieldT = 0; player.invincible = .45;
-            ring(player.x, player.y - 65, 90, '#bfffe9'); audio.sfx('memory');
-            floatText('꿈빛이 지켜줬어요!', player.x, player.y - 150, '#c8ffe9'); return;
-        }
+        if (player.skillShield && player.skillShieldT > 0) return riposte();
         if (rpg.absorb()) return;
         if (window.DREAM_PROGRESS.passive(state,'guard') && state.hp <= maxHP() * .4 && state.growth.guardCD <= 0) {
             amount *= .5; state.growth.guardCD = 25;
             floatText('다시 일어설 용기', player.x, player.y - 155, '#c8ffe9');
         }
         state.hp = Math.max(0, state.hp - amount);
+        rpg.breakCombo();
         player.invincible = 1.4;
         const away = Math.sign(player.x - sourceX) || -player.facing;
-        cancelCharge();
-        player.plunge = null;
-        player.hitT = .16;
-        player.recoilV = player.climbing ? 0 : away * 240;
-        player.pendingStrike = null;
-        player.attackT = 0;
-        if (!player.climbing) player.climbDetachT = .3;
+        if (!(player.chargeHeld && player.chargeT >= DREAM_COMBAT.charge.one) && player.pendingStrike?.impact !== 'charged') { // a gathered charge holds through the blow, also once let go
+            cancelCharge();
+            player.plunge = null;
+            player.hitT = .16;
+            player.recoilV = player.climbing ? 0 : away * 240;
+            player.pendingStrike = null;
+            player.attackT = 0;
+            if (!player.climbing) player.climbDetachT = .3;
+        }
         audio.sfx('hurt');
-        shake = settings.reducedMotion ? 0 : 5;
+        fx(player.x, player.y, 'hurt', { follow: true });
+        DREAM_BODY.begin(player, 'hurt', away * player.facing < 0 ? 1 : -1); DREAM_BODY.kick(clock, 'hurt', away);
         floatText('잠깐, 숨 고르기', player.x, player.y - 175, '#ffe2df');
         if (state.flags.metLumen && state.hp <= 2 && !state.flags.pomiRescue) {
             state.flags.pomiRescue = true;
@@ -631,19 +730,31 @@
         const c = C.creatures[e.type], oldLevel = level();
         window.DREAM_PROGRESS.gain(state, c.exp);
         state.light += c.light;
-        spark(e.x, e.y - c.size * .55, e.type === 'boss' ? 85 : 28, '#ffe6a0', e.type === 'boss' ? 440 : 230);
-        ring(e.x, e.y - c.size * .5, c.size * 1.2);
-        audio.sfx('purify');
-        floatText('정화 완료!  +' + c.light + ' ✧', e.x, e.y - c.size - 25);
+        e.purification.first = state.map < 10 && !state.flags.firstMemory;
+        const bossDown = isBossFoe(e), height = window.DREAM_MOTION_ART.creatures[e.variant || e.type]?.height || c.size;
+        audio.purify(bossDown, settings.reducedMotion);
+        texts = texts.filter(t => !t.stay);
+        if (!bossDown) texts.push({ text: '정화 완료!', x: e.x, y: (e.floorY ?? e.y) - height - 72, life: 1.47, max: 1.47, stay: .12 });
+        moments.purified(e, { level: oldLevel, light: c.light, first: e.purification.first, boss: bossDown, reveal: revealDelay, height });
+        if (!e.wild) countHold = 1.25;
+        if (e.purification.first) moments.closeUp(e.x, (e.floorY ?? e.y) - height * .5, 1.06, 500, 1500);
         growthNotice(oldLevel);
         if (window.DREAM_BOSS?.is(e)||e.type==='boss') {
             waves = [];
-            if(e.type==='boss')rpg.recoverJournal();
+            if (!settings.reducedMotion) hitstop = Math.max(hitstop, .3);
+            slowMotion(1.2, .3);
+            // Journal and flags are saved now; only the talk waits for the purification to finish.
+            if(e.type==='boss')rpg.recoverJournal(revealDelay);
         }
         else if (state.map < 10 && !state.flags.firstMemory) {
             state.flags.firstMemory = true;
-            memory('pillow');
-            startDialogue('firstMemory', () => say('발판 위의 반짝임도 찾아보자. Space로 폴짝!'));
+            owe('firstMemory', revealDelay + .75);
+            memory('pillow', true); // the talk after it tells what was found; here only its sound and light
+            audio.sfx('memory');
+            spark(player.x, player.y - 100, 35, '#fff1a7');
+            if (!state.map) moments.after(1.1, () => moments.zone(C.maps[0].name, '첫 번째 밤')); // the name comes like a title
+            // Let the purification scene finish before the dialogue box covers it.
+            // The first lights cross the screen by themselves before anyone speaks.
         }
         else if (state.map < 10 && questComplete(activeQuest() === -1 ? C.quests.length - 1 : Math.max(0, lastQuest))) {
             say('잘했어! 수첩에 꿈도장을 찍고 다음 길로 가자.');
@@ -651,22 +762,39 @@
         save();
         updateHUD();
     }
-    // Visual-only effect sheet (guard shell, resonance burst) at a point; follow keeps it on the player.
-    function fx(x, y, feedback, opts = {}) {
-        const life = feedback.weight?.life || .5;
-        impacts.push({ x, y, life, max: life, dir: player.facing, feedback, floorY: player.y, seed: 0, follow: !!opts.follow, dy: y - player.y });
+    // Every drawing of a blow or skill enters here. look = a name in dream-fx.js.
+    // opts: feedback, follow (stay on the hero), target (stay on a foe), dim (a swing that met nothing), life, zoom, range, size
+    function fx(x, y, look, opts = {}) {
+        const life = opts.life || DREAM_FX.LIFE[look] || .35;
+        impacts.push({ x, y, life, max: life, dir: player.facing, floorY: player.y, seed: 1 + Math.random() * 6, dy: y - player.y, ...opts, look });
     }
-    function hit(e, power, impact = 'skill', feedback = null) {
+    const isBossFoe = e => !!window.DREAM_BOSS?.is(e) || e.type === 'boss';
+    function slowMotion(seconds, rate) {
+        if (!settings.reducedMotion) { slowT = seconds; slowRate = rate; }
+    }
+    // gauge: resonance for this blow; null = a later piece of a blow already counted.
+    function hit(e, power, impact = 'skill', feedback = null, gauge = feedback?.weight?.gauge ?? 0) {
         if (e.dead)
             return;
-        const isBoss=window.DREAM_BOSS?.is(e)||e.type==='boss';
+        const isBoss = isBossFoe(e);
         feedback = feedback || window.DREAM_COMBAT.profile(state, impact);
-        const charged = impact === 'charged', heavy = impact !== 'light', finish = e.hp <= power, dir = Math.sign(e.x - player.x) || player.facing;
-        rpg.hit();
+        // Every number of a blow comes from combat-feedback.js weights.
+        const weight = feedback.weight || DREAM_COMBAT.weights.light;
+        const open = isBoss && ['recover', 'transition'].includes(e.phase);
+        if (open) power *= DREAM_COMBAT.boss.open;
+        if (!isBoss && e.boundT > 0 && ['charged', 'plunge'].includes(impact)) {
+            power *= DREAM_COMBAT.link;
+            mark(e, '이어 치기!', { word: true, color: '#e4d0ff' });
+        }
+        const charged = impact === 'charged', heavy = impact !== 'light' && !weight.small, finish = e.hp <= power, dir = Math.sign(e.x - player.x) || player.facing;
+        if (gauge !== null) rpg.hit(gauge);
+        e.hpWas = Math.max(e.hp, clock - (e.hitAt ?? -9) < .5 ? e.hpWas : 0);
+        e.hitAt = clock;
         e.hp = Math.max(0, e.hp - power);
-        e.hurt = .28;
-        e.stun = isBoss ? (charged ? .24 : .08) : charged ? .65 : .24;
-        e.knockV = dir * (isBoss ? (charged ? 145 : heavy ? 75 : 28) : charged ? 510 : heavy ? 290 : 95);
+        e.hurt = weight.hurt;
+        // Nothing stops a boss's clock; that is what lets it answer.
+        e.stun = isBoss ? 0 : weight.small ? Math.max(e.stun, weight.stun) : weight.stun;
+        e.knockV = dir * (isBoss ? weight.bossPush : weight.push) * 10;
         // Interrupted leaps fall under gravity instead of freezing or snapping to the floor.
         if (!isBoss && e.y < (e.floorY ?? GROUND) - 4) {
             e.airFall = true;
@@ -675,27 +803,36 @@
             e.actionT = .65;
             e.windup = 0;
         }
-        // Bosses retain their telegraphed cycle; repeated hits must not reset it forever.
-        if (!isBoss) e.poise = (e.poise || 0) + power;
-        if (!isBoss && e.poise >= 10 && !finish) {
+        if (!open) e.poise = (e.poise || 0) + power * (isBoss ? weight.poise : 1);
+        const threshold = isBoss ? DREAM_COMBAT.boss.poise : 10;
+        // A boss shaken in the middle of an attack finishes it first; the opening comes right after.
+        if (e.poise >= threshold && !finish && !open && !(isBoss && e.phase !== 'rest')) {
             e.poise = 0;
-            e.stun = .85;
+            e.stun = isBoss ? 0 : .85;
             e.windup = 0;
             e.action = e.airFall ? 'recover' : null;
             if (!e.airFall) e.y = e.floorY ?? GROUND;
-            floatText('걱정이 흔들려요!', e.x, e.y - C.creatures[e.type].size - 45, '#ffeac0');
+            if (isBoss) {
+                e.phase = 'recover';
+                e.phaseT = 1.6;
+                e.action = 'recover';e.actionT=1.6;e.zone=null;
+            }
+            if (isBoss) {
+                const S = DREAM_COMBAT.weights.stagger, h = window.DREAM_MOTION_ART.creatures[e.variant || e.type]?.height || 250;
+                fx(e.x, (e.floorY ?? GROUND) - h * .5, 'stagger', { size: h, dir: 1 });
+                audio.sfx('bossStagger'); e.staggeredAt = clock;
+                if (!settings.reducedMotion) { hitstop = Math.max(hitstop, S.hitstop); DREAM_BODY.kick(clock, 'stagger', dir); DREAM_BODY.struck(e, 'stagger', dir, true); }
+            }
+            if (!isBoss) mark(e, '걱정이 흔들려요!', { word: true, color: '#ffeac0' });
         }
-        // v4.52: every attack kind has its own weight (combat-feedback.js weights).
-        const weight = feedback.weight || DREAM_COMBAT.weights.light;
-        hitstop = settings.reducedMotion ? 0 : Math.max(hitstop, weight.hitstop);
-        shake = settings.reducedMotion ? 0 : Math.max(shake, weight.shake);
-        impacts.push({ x: e.x, y: e.y - C.creatures[e.type].size * .5, life: weight.life, max: weight.life, charged, heavy, dir, feedback, floorY:e.floorY??e.y, seed: Math.random() * 6 });
-        spark(e.x, e.y - C.creatures[e.type].size * .5, heavy ? 20 : 11, heavy ? '#fff1ca' : '#ffe4ac', heavy ? 320 : 220);
-        audio.impact(e.variant||e.type, heavy, finish, e.x, feedback);
-        if (e.hp <= 0)
-            defeat(e);
-        else
-            floatText(String(power) + (heavy ? '!' : ''), e.x, e.y - C.creatures[e.type].size - 14, heavy ? '#fff0b5' : '#fff5e8');
+        hitstop = settings.reducedMotion ? 0 : Math.max(hitstop, weight.hitstop + (finish ? .04 : 0));
+        DREAM_BODY.kick(clock, weight.small ? 'tick' : feedback.tier, dir); DREAM_BODY.struck(e, weight.small ? 'tick' : feedback.tier, dir, isBoss);
+        // One big drawing per swing; everyone else it touches gets the small one.
+        const small = weight.draw === false || impact === 'plunge' || impact === 'skill' || impact === 'charged' && impacts.some(v => v.feedback === feedback);
+        fx(e.x, e.y - Math.min(90, C.creatures[e.type].size * .5), small ? 'tick' : feedback.look, { dir, feedback, zoom: impact !== 'light' && feedback.counter ? 1.2 : 0 });
+        if (!weight.small && feedback) audio.impact(e.variant || e.type, e.x, feedback, player.grounded);
+        mark(e, String(Math.max(1, Math.round(power))), { big: heavy || open });
+        if (e.hp <= 0) defeat(e);
     }
     function moveAxis() {
         const keyboard = (keys.has('right') ? 1 : 0) - (keys.has('left') ? 1 : 0);
@@ -719,27 +856,43 @@
             return score(a) - score(b);
         })[0];
     }
+    // One short step into a target that is out of arm's reach, never off a ledge.
+    function leanIn(target, weight) {
+        if (!target || Math.abs(target.x - player.x) <= 95) return;
+        const to = player.x + player.facing * (weight.step + 20);
+        if (player.y < GROUND - 5 && !currentMap().platforms.some(p => Math.abs(p.y - player.y) < 5 && to > p.x && to < p.x + p.w)) return;
+        player.recoilV = player.facing * Math.sqrt(2500 * weight.step); // recoilV fades by 1250 px/s²
+    }
     function attack() {
         if (!player.grounded && !player.climbing && !player.lift) { startPlunge(); return; }
         if (mode !== 'play' || cooldowns.attack > 0 || player.dodgeT > 0 || player.hitT > 0 || player.climbing || player.lift)
             return;
         autoWalk = false;
         if (Math.abs(moveAxis()) > .15) player.facing = Math.sign(moveAxis());
-        const target = meleeTarget();
+        const counter = player.counterT > 0, C1 = DREAM_COMBAT.counter;
+        const target = meleeTarget((state.active === 'ari' ? 140 : 130) + (counter ? C1.reach : 0));
+        player.counterT = 0;
         if (target && Math.abs(target.x - player.x) > 10)
             player.facing = Math.sign(target.x - player.x);
         player.chargeLevel = 0;
         player.attackBuffer = 0;
-        player.combo = player.comboT > 0 ? (player.combo % 3) + 1 : 1;
-        player.comboT = .95;
+        player.combo = counter ? 3 : player.comboT > 0 ? (player.combo % 3) + 1 : 1;
+        player.comboT = counter ? 0 : .95;
         player.attackLength = player.combo === 3 ? .43 : .33;
         player.attackT = player.attackLength;
         player.attackFacing = player.facing;
+        DREAM_BODY.begin(player, player.combo);
         cooldowns.attack = player.attackLength;
         // Each swing has a short active interval, and can hit each enemy only once.
-        player.pendingStrike = { delay: player.combo === 3 ? .12 : .085, active: .12, combo: player.combo, facing: player.facing, hits: [], started: false, dreamStep: player.dashGift > 0 };
+        player.pendingStrike = { delay: player.combo === 3 ? .12 : .085, active: .12, combo: player.combo, facing: player.facing, hits: [], started: false, dreamStep: player.dashGift > 0, counter };
         player.dashGift = 0;
         player.pendingStrike.feedback = DREAM_COMBAT.profile(state,player.combo===3?'finisher':player.combo===2?'light-2':'light');
+        if (counter) {
+            player.pendingStrike.power = DREAM_COMBAT.power('finisher', rpg.stats().attack) * C1.times;
+            player.pendingStrike.feedback.counter = true;
+            floatText('찰나 반격!', player.x, player.y - 175, '#ffe6a7', 24);
+        }
+        leanIn(target, player.pendingStrike.feedback.weight);
         audio.combatSwing(player.pendingStrike.feedback);
     }
     function startPlunge() {
@@ -753,13 +906,14 @@
     function resolvePlunge(oldY) {
         const plunge = player.plunge;
         if (!plunge) return;
-        const landed = player.grounded;
+        const landed = player.grounded, K = DREAM_COMBAT, high = player.y - plunge.startY > K.high.height, wave = high ? K.plunge.high : K.plunge.low;
         for (const e of enemies) {
             if (mode !== 'play') break;
-            if (AIR.canHit(player, e, oldY, C.creatures[e.type].size, enemyRadius(e), currentMap().platforms, landed)) {
+            if (AIR.canHit(player, e, oldY, C.creatures[e.type].size, enemyRadius(e), currentMap().platforms, landed, wave)) {
                 plunge.hits.push(e.id);
                 player.invincible = Math.max(player.invincible, .2);
-                hit(e, 4 + rpg.stats().attack, 'plunge', plunge.feedback);
+                hit(e, K.power(high ? K.high : 'plunge', rpg.stats().attack), 'plunge', plunge.feedback);
+                if (landed && !e.dead && !isBossFoe(e)) { e.airFall = true; e.fallVy = -K.plunge.bounce; e.action = 'recover'; e.actionT = .4; }
             }
         }
         if (landed) {
@@ -769,11 +923,9 @@
             player.landSquash = .18;
             cooldowns.attack = Math.max(cooldowns.attack, .28);
             AIR.reset(player);
-            ring(player.x, player.y - 4, 150, '#ffe7a3');
-            spark(player.x, player.y - 5, 24, '#fff2c6', 260);
-            if (!plunge.hits.length) audio.combatLanding(plunge.feedback);
-            impacts.push({x:player.x,y:player.y-5,floorY:player.y,life:.35,max:.35,heavy:true,feedback:plunge.feedback,seed:0,dir:player.facing});
-            shake = settings.reducedMotion ? 0 : Math.max(shake, 4);
+            audio.combatLanding(plunge.feedback, plunge.hits.length > 0);
+            fx(player.x, player.y, 'plunge', { feedback: plunge.feedback });
+            DREAM_BODY.kick(clock, plunge.hits.length || high ? 'plunge' : 'land');
         } else if (plunge.age > 2) {
             player.plunge = null;
         }
@@ -786,7 +938,7 @@
     }
     function beginCharge() {
         if (!player.grounded && !player.climbing && !player.lift) { startPlunge(); return; }
-        if (mode !== 'play' || player.chargeHeld || player.climbing || player.lift || player.dodgeT > 0 || player.hitT > 0) return;
+        if (mode !== 'play' || player.chargeHeld || player.climbing || player.lift) return;
         autoWalk = false;
         player.chargeHeld = true;
         player.chargeT = 0;
@@ -797,16 +949,13 @@
         if (!player?.chargeHeld) return;
         const held = player.chargeT;
         cancelCharge();
-        if (cancelled || mode !== 'play' || player.climbing || player.dodgeT > 0 || player.hitT > 0) return;
+        const CH = DREAM_COMBAT.charge, two = held >= CH.two;
+        // A short press already swung when the button went down.
+        if (held < CH.one || cancelled || mode !== 'play' || player.climbing || player.dodgeT > 0 || player.hitT > 0) return;
         if (!player.grounded && !player.lift) { startPlunge(); return; }
-        if (held < .35) {
-            player.attackBuffer = Math.max(.22, cooldowns.attack + .08);
-            attack();
-            return;
-        }
-        const target = meleeTarget(held >= 1.05 ? 255 : 195);
+        const reach = CH.reach[two ? 1 : 0], target = meleeTarget(reach);
         if (target && Math.abs(target.x - player.x) > 10) player.facing = Math.sign(target.x - player.x);
-        player.chargeLevel = held >= 1.05 ? 2 : 1;
+        player.chargeLevel = two ? 2 : 1;
         player.combo = 3;
         player.comboT = 0;
         player.attackBuffer = 0;
@@ -814,12 +963,13 @@
         player.attackT = player.attackLength;
         player.attackFacing = player.facing;
         cooldowns.attack = player.attackLength;
+        DREAM_BODY.begin(player, 'c' + player.chargeLevel);
         player.pendingStrike = {
             delay: .17, active: .17, combo: 3, facing: player.facing, hits: [], started: false,
-            reach: player.chargeLevel === 2 ? 255 : 195,
-            power: (player.chargeLevel === 2 ? 14 : 8) + Math.round(rpg.stats().attack * 1.5), impact: 'charged'
+            reach, power: Math.round(DREAM_COMBAT.power('charged' + player.chargeLevel, rpg.stats().attack)), impact: 'charged'
         };
         player.pendingStrike.feedback = DREAM_COMBAT.profile(state,'charged',{charge:player.chargeLevel});
+        leanIn(target, player.pendingStrike.feedback.weight);
         audio.combatSwing(player.pendingStrike.feedback);
     }
     function strike(dt) {
@@ -829,20 +979,17 @@
         swing.delay -= dt;
         if (swing.delay > 0)
             return;
-        const reach = (swing.reach || (state.active === 'ari' ? 140 : 130)) + (swing.dreamStep ? 45 : 0);
-        const power = (swing.power || (swing.combo === 3 ? 4 : 2) + rpg.stats().attack) + (swing.combo === 3 && window.DREAM_PROGRESS.passive(state,'attack') ? 1 : 0);
+        const reach = (swing.reach || (state.active === 'ari' ? 140 : 130)) + (swing.dreamStep ? 45 : 0) + (swing.counter ? DREAM_COMBAT.counter.reach : 0)
+            + (swing.combo === 3 && swing.impact !== 'charged' && window.DREAM_PROGRESS.passive(state,'attack') ? 45 : 0);
+        const power = (swing.power || DREAM_COMBAT.power(swing.feedback.tier, rpg.stats().attack)) + (swing.combo === 3 && window.DREAM_PROGRESS.passive(state,'attack') ? 1 : 0);
         if (!swing.started) {
             swing.started = true;
             world2?.strike(swing.impact || 'light');
             if (swing.impact === 'charged') {
-                spark(player.x + swing.facing * 95, player.y - 18, player.chargeLevel === 2 ? 55 : 32, '#fff0b6', 420);
-                ring(player.x + swing.facing * 95, player.y - 7, swing.reach, '#fff0bf');
-                shake = settings.reducedMotion ? 0 : 7;
-
+                DREAM_BODY.kick(clock, 'tick', swing.facing); // only a landed blow shakes hard
             }
-            if (swing.combo === 3)
-                ring(player.x + swing.facing * 78, player.y - 75, 95, '#ffe4b9');
         }
+
         for (const e of enemies) {
             if (mode !== 'play')
                 break;
@@ -853,16 +1000,99 @@
                 if(swing.dreamStep)e.growthSlow=e.type==='boss'?.35:.8;
             }
         }
+        // A swing that met nobody still shows its path, faintly.
+        if (!swing.drawn) {
+            swing.drawn = true;
+            if (!swing.hits.length) fx(player.x + swing.facing * 78, player.y - 55, swing.feedback.look, { feedback: swing.feedback, dir: swing.facing, dim: true });
+        }
         swing.active -= dt;
         if (swing.active <= 0)
             player.pendingStrike = null;
+    }
+    // A skill lands in pieces; each piece looks again at who is standing there.
+    function startCast(spec, feedback, bonus) {
+        if (spec.id === 'burst') audio.burst(0, state.active);
+        casts.push({ spec, feedback, bonus, age: 0, next: 0, x: player.x, y: player.y, face: player.facing, touched: new Set() });
+        updateCasts(0);
+    }
+    function updateCasts(dt) {
+        for (const cast of casts) {
+            const { ticks } = cast.spec;
+            cast.age += dt;
+            if (cast.spec.id === 'burst' && cast.next === 2 && !cast.hushed && (ticks[2][0] - cast.age) / (slowT > 0 ? slowRate : 1) <= window.DREAM_SOUNDS.breath.before) { cast.hushed = true; audio.breath(); }
+            while (mode === 'play' && cast.next < ticks.length && cast.age >= ticks[cast.next][0]) castTick(cast, ticks[cast.next++], cast.next === ticks.length);
+        }
+        casts = casts.filter(c => c.next < c.spec.ticks.length);
+    }
+    function castTick(cast, [, power, range = cast.spec.range], last) {
+        const { spec } = cast, feedback = last && !spec.bind || power >= 5 && spec.id !== 'burst' ? cast.feedback : DREAM_COMBAT.withWeight(cast.feedback, 'tick', spec.id === 'burst' ? { hitstop: cast.next === 1 ? .12 : .05 } : {});
+        if (spec.id === 'burst') audio.burst(cast.next, state.active);
+        for (const e of enemies) {
+            const dx = e.x - cast.x;
+            if (e.dead || Math.abs(dx) >= range || Math.abs(e.y - cast.y) >= 160 || spec.ahead && dx * cast.face < -30) continue;
+            const gauge = cast.touched.has(e.id) ? null : cast.feedback.weight.gauge;
+            cast.touched.add(e.id);
+            hit(e, power + (last && !spec.bind ? cast.bonus : 0), 'skill', feedback, gauge);
+            if (spec.bind && !e.dead) bind(e, cast);
+        }
+    }
+    function bind(e, cast) {
+        const { bind: b, slow } = cast.spec, big = isBossFoe(e);
+        e.boundT = b.sec;
+        e.bind = { ...b, slow: big ? .7 : slow, bonus: cast.bonus, feedback: cast.feedback };
+        const pull = cast.feedback.hero === 'ari';
+        if (impacts.filter(v => v.look === 'skill-control').length < (controls?.touch ? 2 : 4)) fx(e.x, e.y, 'skill-control', { feedback: cast.feedback, target: e, life: pull ? Math.max(.95, b.sec + .23) : .95 });
+        if (big) { // too large to hold: its opening lasts longer instead
+            if (['recover', 'transition'].includes(e.phase)) e.phaseT = Math.max(e.phaseT, Math.min(e.phaseT + .6, 2.6));
+            return;
+        }
+        e.windup = 0;
+        if (b.pull) { e.action = null; e.airFall = e.y < (e.floorY ?? GROUND); e.fallVy = 0; e.knockV = (cast.x + cast.face * b.pull - e.x) * 10; }
+        if (b.launch) { e.knockV = 0; e.airFall = true; e.fallVy = -b.launch; e.action = 'recover'; e.actionT = b.sec; }
+    }
+    function unbind(e) {
+        const b = e.bind;
+        e.bind = null;
+        if (b.pop) {
+            if (b.pull) for (const dir of [1, -1]) fx(e.x, e.y - 66, 'light-1', { feedback: b.feedback, dir });
+            else fx(e.x, e.floorY ?? GROUND, 'plunge', { feedback: b.feedback, zoom: .7 });
+        }
+        audio.release(b.feedback);
+        hit(e, b.power + b.bonus, 'skill', b.feedback, null);
+        if (!e.dead) e.growthSlow = b.slow;
+    }
+    // A skill that has not been tried yet: the button glows, and closing the window makes it ready.
+    function untriedSkill() {
+        const spec = window.DREAM_PROGRESS.skill(state);
+        return spec.key && !state.growth.cast.includes(spec.key) ? spec.key : '';
+    }
+    function inviteSkill() {
+        const key = window.DREAM_PROGRESS.skill(state).key;
+        if (skillState !== state) { skillState = state; skillSeen = key; return; }
+        if (skillSeen === key) return;
+        skillSeen = key;
+        if (!untriedSkill()) return;
+        state.growth.skillCD = 0;
+        guide(controls?.touch ? '스킬 버튼을 눌러 봐!' : 'S를 눌러 봐!', 6);
+    }
+    function lastMoment(e) {
+        const d = Math.abs(e.x - player.x);
+        if (e.dead) return false;
+        if (isBossFoe(e)) return d < 420 && (e.phase === 'warn' && e.phaseT <= .4 || e.phase === 'release');
+        return d < 220 && Math.abs((e.floorY ?? GROUND) - player.y) < 160 && (e.windup > 0 && e.windup <= .45 || e.action === 'strike');
     }
     function action(name) {
         if (orientationBlocked) return;
         if (mode !== 'play')
             return;
         audio.unlock();
-        if (name === 'attackPress') return beginCharge();
+        if (player.climbing && ['attackPress', 'attack', 'skill', 'burst'].includes(name)) return say('사다리에서 내려선 다음에 정화하자!', 2);
+        if (name === 'attackPress') {
+            // Swing on the press itself; a press during a dash or a flinch is kept until it can land.
+            player.attackBuffer = Math.max(.22, cooldowns.attack + .08, player.dodgeT + .08, player.hitT + .08);
+            attack();
+            return beginCharge();
+        }
         if (name === 'attack') {
             player.attackBuffer = Math.max(.22, cooldowns.attack + .08);
             return attack();
@@ -871,11 +1101,13 @@
             if (world2?.resonance()) return;
             player.plunge = null;
             cancelCharge();
+            if (state.rpg.resonance >= 100) state.flags.burstUsed = true;
             return rpg.teamBurst();
         }
         if (name === 'jump') {
             if (player.plunge) return;
             cancelCharge();
+            player.attackBuffer = 0; // a waiting blow must not turn into a plunge
             player.jumpReleased = false;
             player.jumpBuffer = .16;
             autoWalk = false;
@@ -884,13 +1116,18 @@
         if (name === 'dodge' && cooldowns.dodge <= 0) {
             player.plunge = null;
             cancelCharge();
-            dodgeCooldownDuration = Math.max(.35, 1.35 - rpg.stats().dodge);
+            dodgeCooldownDuration = Math.max(.35, DASH_COOLDOWN - rpg.stats().dodge);
             cooldowns.dodge = dodgeCooldownDuration;
             if(window.DREAM_PROGRESS.passive(state,'control'))player.dashGift=1.8;
             player.pendingStrike = null;
             player.attackT = 0;
-            if (enemies.some(e => !e.dead && (e.windup > 0 || e.phase === 'warn') && Math.abs(e.x - player.x) < 350) || waves.some(w => Math.abs(w.x - player.x) < 170))
+            if (enemies.some(lastMoment) || waves.some(w => !w.hit && Math.abs(w.x - player.x) < 130 && Math.abs(w.y - player.y + 55) < 130)) {
                 rpg.perfectDodge();
+                slowMotion(.35, .4);
+                fx(player.x, player.y, 'night');
+                player.counterT = DREAM_COMBAT.counter.sec + .26;
+            }
+            player.trail = []; player.trailT = 0;
             player.dodgeFacing = Math.sign(moveAxis()) || player.facing;
             player.facing = player.dodgeFacing;
             player.hitT = 0;
@@ -904,7 +1141,7 @@
             player.invincible = .4;
             autoWalk = false;
             audio.sfx('dodge');
-            spark(player.x, player.y - 50, 10, '#ddd0ff', 120);
+            fx(player.x, player.y, 'dash');
             updateDashHUD();
         }
         if (name === 'skill' && state.growth.skillCD <= 0 && !player.climbing && !player.lift && player.hitT <= 0 && player.dodgeT <= 0) {
@@ -914,24 +1151,22 @@
             cooldowns.skill = state.growth.skillCD;
             player.pendingStrike = null; player.attackLength = .55; player.attackT = .55;
             player.attackFacing = player.facing; player.invincible = .3; autoWalk = false;
+            DREAM_BODY.begin(player, spec.id === 'control' || spec.id === 'guard' ? spec.id : spec.master ? 'attack3' : 'attack');
             const skillFeedback=DREAM_COMBAT.profile(state,'skill-'+spec.id);
             audio.skillCast(skillFeedback);
-
-            ring(player.x,player.y-45,spec.range,spec.color);spark(player.x,player.y-75,28,spec.color,260);
-            if(spec.id==='guard')fx(player.x,player.y-68,skillFeedback,{follow:true});
-            if(spec.damage)for(const e of enemies){
-                if(mode!=='play')break;
-                const dx=e.x-player.x, forward=spec.id==='attack'&&state.active==='ari';
-                if(!e.dead&&Math.abs(dx)<spec.range&&Math.abs(e.y-player.y)<160&&(!forward||dx*player.facing>=-30)){
-                    hit(e,spec.damage+rpg.stats().skill,'skill',skillFeedback);
-                    if(spec.id==='control'){
-                        e.growthSlow=e.type==='boss'?.7:spec.master?3.2:2.2;
-                        if(state.active==='popo')e.knockV=Math.sign(dx||player.facing)*(e.type==='boss'?60:240);
-                    }
-                }
-            }
-            say(spec.name+'!',1.5,state.active==='ari'?'아리':'포포');save();updateHUD();
+            if (spec.key ? !state.growth.cast.includes(spec.key) : state.flags.shortStart && !state.flags.skillUsed) { // the first time gets its moment
+                if (spec.key) state.growth.cast.push(spec.key);
+                slowMotion(.5, .35);
+                rpg.gainResonance(30);
+                moments.callName(spec.name, spec.color, player.facing);
+            } else say(spec.name + '!', 1.5);
+            if (spec.id === 'guard') fx(player.x, player.y, 'skill-guard', { feedback: skillFeedback, follow: true });
+            else if (spec.id !== 'control') fx(player.x, player.y - (state.active === 'ari' ? 60 : 0), 'skill-attack', { feedback: skillFeedback, range: spec.range });
+            startCast(spec, spec.push ? DREAM_COMBAT.withWeight(skillFeedback, skillFeedback.tier, { push: spec.push, draw: false }) : skillFeedback, rpg.stats().skill);
+            state.flags.skillUsed = true;
+            save();updateHUD();
         }
+        if (name === 'heal') return heal();
         if (name === 'growth') return growthUI.open();
         if (name === 'pets')return rpg.pets();
         if (name === 'wardrobe')
@@ -952,17 +1187,23 @@
         }
         rpg.handleInteraction(interaction);
     }
+    // 해변으로 · 항구로 · 마을로
+    function toward(name) {
+        const end = (name.charCodeAt(name.length - 1) - 0xac00) % 28;
+        return name + (end > 0 && end !== 8 ? '으로' : '로');
+    }
     function updateInteraction() {
         const nearbyExit = world.nearestExit();
         // The harbor camp overlaps the departure portal's interaction radius.
         const departure = state.map === 2 && nearbyExit?.to === 10 && world.gateOpen(nearbyExit.gate);
-        interaction = departure ? { type: 'portal', dest: 10, exit: nearbyExit, label: '몽글 마을로 출항하기' } : world2?.nearest() || rpg.nearest() || remaster.nearest();
+        const near = rpg.nearest(), goal = journey?.target()?.id || 'none'; // the place the patrol is on its way to comes before the lift it stands by
+        interaction = departure ? { type: 'portal', dest: 10, exit: nearbyExit, label: '몽글 오븐 마을로 출항하기' } : world2?.nearest() || (goal === near?.obj?.id ? near : remaster.onLift()) || near || remaster.nearest();
         if (!interaction) {
             const ex = nearbyExit;
             if (ex)
-                interaction = { type: 'portal', dest: ex.to, exit: ex, label: C.maps[ex.to].name + '로 가기' + (!world.gateOpen(ex.gate) ? ' · 단서 필요' : '') };
+                interaction = { type: 'portal', dest: ex.to, exit: ex, label: toward(C.maps[ex.to].name) + ' 가기' + (!world.gateOpen(ex.gate) ? ' · 단서 필요' : '') };
         }
-        show('interactHint', !!interaction && player.attackT <= 0 && !player.chargeHeld && player.dodgeT <= 0);
+        show('interactHint', !!interaction && player.attackT <= 0 && !player.chargeHeld && player.dodgeT <= 0 && !texts.some(t => t.stay) && !moments.band); // it would lie over the place's name
         if (interaction)
             $('interactText').textContent = interaction.label || '이야기하기';
     }
@@ -1023,8 +1264,11 @@
         if (body.y >= floor && body.vy >= 0) {
             if (body.vy > 200) {
                 body.landSquash = .18;
-                if (body === player)
-                    spark(body.x, floor, 6, '#f9e0c0', 70);
+                if (body === player && !player.plunge) {
+                    const far = body.vy > 1000; // more than one floor
+                    fx(body.x, floor, 'dust', { count: far ? 14 : 8 }); audio.sfx('land');
+                    if (far) DREAM_BODY.kick(clock, 'land');
+                }
             }
             body.y = floor;
             body.vy = 0;
@@ -1084,7 +1328,7 @@
     function updatePlayer(dt) {
         window.DREAM_PROGRESS.tick(state,player,dt);
         Object.keys(cooldowns).forEach(k => cooldowns[k] = k === 'skill' ? state.growth.skillCD : Math.max(0, cooldowns[k] - dt));
-        for (const k of ['invincible', 'attackT', 'dodgeT', 'comboT', 'jumpBuffer', 'landSquash', 'attackBuffer', 'hitT', 'climbDetachT', 'airJumpT', 'plungeLandT'])
+        for (const k of ['invincible', 'attackT', 'dodgeT', 'comboT', 'jumpBuffer', 'landSquash', 'attackBuffer', 'hitT', 'climbDetachT', 'airJumpT', 'plungeLandT', 'counterT'])
             player[k] = Math.max(0, player[k] - dt);
         autoClimb = 0;
         let dir = moveAxis();
@@ -1096,9 +1340,12 @@
         if (dir && !player.pendingStrike && player.dodgeT <= 0)
             player.facing = Math.sign(dir);
         const speed = 345 * (1 + rpg.stats().speed);
-        if (player.chargeHeld && cooldowns.attack <= 0) {
+        const CH = DREAM_COMBAT.charge;
+        if (player.chargeHeld && cooldowns.attack <= 0 && player.dodgeT <= 0 && player.hitT <= 0) {
+            const before = player.chargeT;
             player.chargeT = Math.min(1.25, player.chargeT + dt);
-            if (player.chargeT >= 1.05 && !player.chargeReady) {
+            if (before < CH.one && player.chargeT >= CH.one) { fx(player.x + player.facing * 34, player.y - 92, 'glint', { follow: true }); audio.sfx('charge'); }
+            if (player.chargeT >= CH.two && !player.chargeReady) {
                 player.chargeReady = true;
                 audio.sfx('chargeReady');
                 spark(player.x, player.y - 75, 12, '#fff0af', 80);
@@ -1106,14 +1353,20 @@
         }
         let target = dir * speed;
         if (player.plunge) target *= .45;
-        if (player.chargeHeld && player.chargeT > .25 && player.grounded) target = 0;
+        if (player.chargeHeld && player.chargeT > .15 && player.grounded) target = 0;
         if (player.attackT > 0 && player.grounded)
             target *= .68;
         if (player.hitT > 0)
             target *= .25;
         player.recoilV = approach(player.recoilV, 0, dt * 1250);
         player.vx = player.dodgeT > 0 ? dashVelocity(player.dodgeT, player.dodgeFacing)
-            : approach(player.vx, target, dt * (dir ? (player.grounded ? 2400 : 1450) : 3200));
+            : approach(player.vx, target, dt * (dir ? (player.grounded ? (player.vx * dir < 0 ? 3600 : 2400) : 1450) : player.grounded ? 3200 : 1200));
+        for (const t of player.trail) t.life -= dt;
+        player.trail = player.trail.filter(t => t.life > 0);
+        if (player.dodgeT > 0 && !settings.reducedMotion && (player.trailT -= dt) <= 0) {
+            player.trailT = .05;
+            player.trail = [...player.trail, { x: player.x, y: player.y, face: player.dodgeFacing, phase: 1 - player.dodgeT / .26, life: .18, max: .18 }].slice(-3);
+        }
         if (player.grounded) {
             player.coyote = .11;
             AIR.reset(player);
@@ -1127,14 +1380,14 @@
             if (jump) {
                 companion.jumpDelay = .14;
                 audio.sfx(jump === 'air' ? 'doubleJump' : 'jump');
-                spark(player.x, player.y, jump === 'air' ? 16 : 8, '#fff1d3', jump === 'air' ? 140 : 80);
-                if (jump === 'air') ring(player.x, player.y + 4, 57, '#cceeea');
+                fx(player.x, player.y, 'jump', { stage: jump === 'air' ? 2 : 1 });
                 state.flags.jumped = true;
             }
         }
         const climbDir = (keys.has('down') ? 1 : 0) - (keys.has('up') ? 1 : 0) || controls?.climbAxis() || autoClimb;
         const oldY = player.y;
         AIR.fall(player, dt);
+        if (player.dodgeT > 0 && !player.plunge && player.vy > 0) player.vy = -1950 * dt; // a dash runs level: cancel this step's gravity
         if (player.plunge || !remaster.climb(dt, climbDir))
             stepBody(player, dt);
         resolvePlunge(oldY);
@@ -1143,28 +1396,38 @@
         if (autoWalk && player.grounded && Math.abs(player.vx) > 30 && player.y < GROUND - 100 && !currentMap().platforms.some(v => v.y === player.y && player.x + player.facing * 65 > v.x && player.x + player.facing * 65 < v.x + v.w))
             player.jumpBuffer = .16;
         strike(dt);
+        updateCasts(dt);
         if (mode !== 'play')
             return;
-        if (player.attackBuffer > 0 && !player.chargeHeld) attack();
-        if (state.map === 0 && player.x > 430 && !state.flags.walkHint) {
-            state.flags.walkHint = true;
-            say(controls?.touch ? '점프를 공중에서 한 번 더 누르면 이단 점프! 공중에서 정화 버튼을 누르면 아래 적을 내려찍어.' : 'Space로 점프, 공중에서 한 번 더 누르면 이단 점프! 공중에서 A로 아래 적을 내려찍어.');
-        }
-        if (state.map === 1 && player.x > 460 && !state.flags.skillHint) {
-            state.flags.skillHint = true;
-            say(controls?.touch ? '스킬 버튼으로 배운 힘을 사용해! 왼쪽 위 얼굴 → 꿈빛 성장에서 기술을 고를 수 있어.' : 'S는 선택 스킬, F는 공명 정화! C → 꿈빛 성장 또는 U로 새 기술을 배워보자.');
-        }
+        inviteSkill();
+        if (player.attackBuffer > 0) attack();
+        teach();
         if (state.map === 4 && !state.flags.bossIntroduced && player.x > 580) {
             state.flags.bossIntroduced = true;
-            startDialogue('bossIntro');
+            if (meetBoss('잊어둔 걱정이 모인')) owe('bossIntro');
+            save();
+        }
+        if (state.map === 19 && !state.flags.bossTwoMet && meetBoss('감춰둔 걱정이 부푼', 700)) {
+            state.flags.bossTwoMet = true;
             save();
         }
         const item = currentMap().memory;
         if (item && !state.memories.includes(item.id) && Math.hypot(player.x - item.x, player.y - 65 - item.y) < 76)
             memory(item.id);
         updateGrowthPet(dt);
-        cameraY += (clamp(player.y - 570, -650, 0) - cameraY) * Math.min(1, dt * 5);
-        camera += (clamp(player.x - W * .42 + player.vx * .055, 0, currentMap().width - W) - camera) * Math.min(1, dt * 5.5);
+        updateCamera(dt);
+    }
+    // A great worry is seen once before it is met. Everything else stands still for it.
+    function meetBoss(small, within = Infinity) {
+        const boss = enemies.find(e => isBossFoe(e) && !e.dead);
+        if (!boss || Math.abs(boss.x - player.x) > within) return false;
+        clearToasts();
+        moments.interrupt(true); // the name of the great worry is enough
+        player.vx = 0;
+        player.facing = Math.sign(boss.x - player.x) || 1;
+        setMode('scene');
+        moments.entrance(boss, { name: C.creatures[boss.type].name, small, done: () => { setMode('play'); player.invincible = 1.4; updateHUD(); } });
+        return true;
     }
     function advanceEnemyAttack(e, distance) {
         const next = e.x + distance, gap = 23 + enemyRadius(e);
@@ -1211,6 +1474,7 @@
         else e.x = approach(e.x,e.home+Math.sin(e.elapsed*.65)*28,22*dt);
     }
     function updateEnemy(e, dt) {
+        if (e.boundT > 0 && !e.dead && (e.boundT -= dt) <= 0) unbind(e);
         if(e.growthSlow>0){e.growthSlow=Math.max(0,e.growthSlow-dt);dt*=e.type==='boss'?.85:.6;}
         e.elapsed += dt;
         if (e.knockV) {
@@ -1222,7 +1486,7 @@
         if (e.dead) {
             if (canRespawnEnemy(e)) {
                 e.respawn = (e.respawn ?? 28) - dt;
-                if (e.respawn <= 0 && Math.abs(e.x - player.x) > 700 && Math.abs(e.home - player.x) > 700) {
+                if (e.respawn <= 0 && Math.abs(e.home - player.x) > 700 && Math.abs(e.x - player.x) > 700 && (e.home < view().left - 60 || e.home > view().right + 60)) {
                     e.dead = false;
                     delete e.purification;
                     e.fade=0;
@@ -1234,12 +1498,17 @@
                     e.respawn = 28;
                     e.airFall = false;
                     e.fallVy = 0;
+                    e.boundT = 0;
                 }
             }
             return;
         }
         if (window.DREAM_MOTION.falling(e, dt)) return;
-        if (e.stun > 0 && !window.DREAM_BOSS?.is(e))
+        // Nobody opens an attack from outside the picture: 0.4 s in sight first.
+        const v = view();
+        e.seenT = e.x > v.left && e.x < v.right && e.y > v.top && e.y - 80 < v.bottom ? (e.seenT || 0) + dt : 0;
+        if (e.seenT < .4) { e.timer = Math.max(e.timer, dt + .01); if (e.phase === 'rest') e.phaseT = Math.max(e.phaseT, dt + .01); }
+        if ((e.stun > 0 || e.boundT > 0) && !isBossFoe(e))
             return;
         const c = C.creatures[e.type], dx = player.x - e.x;
         if (e.windup > 0 || e.action === 'strike')
@@ -1250,11 +1519,12 @@
             e.face = Math.sign(dx);
         if (window.DREAM_BOSS?.is(e)) {
             if(e.type==='boss'&&!state.flags.bossIntroduced)return;
-            return DREAM_BOSS.update(e,dt,{player,waves,width:currentMap().width,damage,ring,say,sound:name=>audio.sfx(name,e)});
+            return DREAM_BOSS.update(e,dt,{player,waves,width:currentMap().width,damage,ring,say,sound:(name,more)=>audio.sfx(name,/^boss(Inhale|StompWarn|Leap)$/.test(name)?null:e,more)});
         }
         if (C.regionCreatures?.[e.variant]) return window.updateDreamRegionEnemy(e,dt,{player,waves,advance:advanceEnemyAttack,damage,sound:name=>audio.sfx(name,e)});
         if (e.variant === 'tideBell') return updateTideBell(e, dt);
         const floor = e.floorY ?? GROUND, sameLevel = Math.abs(player.y - floor) < 150 && !player.climbing;
+        if (e.id === 'sand1' && !state.flags.firstMemory && Math.abs(dx) > 240) e.timer = 3.5; // the very first one waits until it is met
         e.timer -= dt;
         if (e.action === 'strike') {
             e.actionT -= dt;
@@ -1395,91 +1665,85 @@
     }
     function updateDashHUD() {
         const remaining = Math.max(0, cooldowns.dodge), ready = remaining <= 0;
-        const progress = Math.max(0, Math.min(1, 1 - remaining / dodgeCooldownDuration));
         const button = $('dodgeControl');
-        button.classList.toggle('dash-ready', ready);
-        button.classList.toggle('dash-cooling', !ready);
-        $('dashFill').style.transform = `scaleX(${progress})`;
-        $('dashStatus').textContent = ready ? '준비' : (Math.ceil(remaining * 10) / 10).toFixed(1) + '초';
-        button.setAttribute('aria-label', `대시 · ${ready ? '준비 완료' : $('dashStatus').textContent + ' 후 사용 가능'} · D 또는 같은 방향키 두 번`);
+        button.setAttribute('aria-label', `대시 · ${ready ? '준비 완료' : (Math.ceil(remaining * 10) / 10).toFixed(1) + '초 후 사용 가능'} · D 또는 같은 방향키 두 번`);
     }
     function updateHUD() {
         if (!state)
             return;
-        const qi = activeQuest(), q = C.quests[qi < 0 ? C.quests.length - 1 : qi];
-        $('activeName').textContent = state.active === 'ari' ? '아리' : '포포';
-        $('activePortrait').src = images[state.active].src;
-        $('reservePortrait').src = images[state.active].src;
-        $('hearts').innerHTML = `<span class="hp-symbol">♥</span><span class="hp-meter"><i style="width:${state.hp / maxHP() * 100}%"></i></span><small>${state.hp}/${maxHP()}</small>`;
-        $('hearts').setAttribute('aria-label', `마음 체력 ${state.hp} / ${maxHP()}`);
-        $('levelText').textContent = 'Lv. ' + level();
-        const growthInfo=window.DREAM_PROGRESS.info(state), equippedSkill=window.DREAM_PROGRESS.skill(state);
-        $('xpFill').style.width = Math.min(100,growthInfo.current/growthInfo.total*100) + '%';
-        $('levelText').textContent='Lv. '+level();
-        $('levelText').title='꿈빛 성장 · 남은 포인트 '+growthInfo.available;
-        $('levelText').classList.toggle('has-points',growthInfo.available>0);
-        $('levelText').setAttribute('aria-label','꿈빛 성장 · 레벨 '+level()+' · 남은 성장 포인트 '+growthInfo.available);
-        $('skillControl').querySelector('b').textContent=equippedSkill.name;
-        $('burstControl').querySelector('b').textContent='공명 정화';
-        $('lightCount').textContent = state.light;
-        $('snackCount').textContent = Object.keys(C.items).filter(id=>C.items[id].type==='supply').reduce((total,id)=>total+rpg.own(id),0);
-        $('locationName').textContent = currentMap().name;
-        document.querySelector('.location > span').textContent=state.map>=10?'두 번째 밤':'첫 번째 밤';
-        $('petLabel').textContent = '↑ ↓ 사다리 · L 탐험 지도';
-        const bridge=qi<0?C.chapterBridge?.next(state):null;
-        $('questCard').querySelector('.eyebrow').firstChild.textContent = C.acts[q.act] + ' ';
-        $('questTitle').textContent = qi < 0 ? '순찰 완료—!' : q.name;
-        $('questDetail').textContent = qi < 0 ? '항구에 남은 반짝 기억을 찾아보세요.' : q.description;
-        $('questStep').textContent = String((qi < 0 ? C.quests.length - 1 : qi) + 1).padStart(2, '0') + ' / ' + String(C.quests.length);
-        $('questFill').style.width = (qi < 0 ? 100 : questCount(qi) / q.goal * 100) + '%';
-        $('questCount').textContent = qi < 0 ? '반짝 기억 ' + state.memories.length + ' / ' + C.memories.length : `${q.flag ? '진행' : '정화'} ${questCount(qi)} / ${q.goal}`;
-        if(qi<0&&state.flags.completed){
-            const prepared=(C.chapterBridge?.steps||[]).filter(step=>state.flags[step.flag]).length;
-            $('questCard').querySelector('.eyebrow').firstChild.textContent='후일담 · 다음 밤의 약속 ';
-            $('questTitle').textContent=bridge?'다음 밤을 준비하는 마음':state.flags.ovenRouteReady?'몽글 항로 · 출항 준비 완료':'순찰 완료—!';
-            $('questDetail').textContent=bridge?.label||(window.DREAM_WORLD2_CONTENT?'항구 선착장의 몽글 항로 포털로 출항하세요.':'출항 준비가 끝났어요. 다음 밤의 항로는 준비 중이에요.');
-            $('questStep').textContent=prepared+' / 3';$('questCount').textContent='출항 준비 '+prepared+' / 3';$('questFill').style.width=(prepared/3*100)+'%';
+        const qi = activeQuest();
+        if (lastQuest >= 0 && lastQuest !== qi && mode === 'play') { // the last light has to land first
+            const old = C.quests[lastQuest], wait = Math.max(0, countHold);
+            panel.done(old.name, old.goal, wait);
+            moments.questDone(old.name, wait);
         }
-        journey?.update();
-        world2?.hud();
+        if (mode === 'play' || lastQuest < 0) lastQuest = qi;
+        const q = C.quests[qi < 0 ? C.quests.length - 1 : qi];
+        $('hearts').setAttribute('aria-label', `마음 체력 ${state.hp} / ${maxHP()}`);
+        const growthInfo=window.DREAM_PROGRESS.info(state), equippedSkill=window.DREAM_PROGRESS.skill(state);
+        const xp = moments.progressShown({ level: level(), fill: Math.min(1, growthInfo.current / growthInfo.total) });
+        if (xp.fill !== xpFill) {
+            $('xpFill').style.transition = xp.fill < xpFill ? 'none' : '';
+            $('xpFill').style.width = (xpFill = xp.fill) * 100 + '%';
+        }
+        $('levelText').querySelector('b').textContent = xp.level;
+        $('levelText').title='기술 · 남은 포인트 '+growthInfo.available;
+        $('levelText').classList.toggle('has-points',growthInfo.available>0);
+        $('levelText').setAttribute('aria-label','캐릭터 · 레벨 '+level()+' · 남은 기술 포인트 '+growthInfo.available);
+        $('skillControl').querySelector('b').textContent=equippedSkill.name;
+        $('burstControl').setAttribute('aria-label', '공명 정화 · ' + Math.round(state.rpg.resonance) + '%');
+        $('skillControl').classList.toggle('untried', !!untriedSkill());
+        $('lightCount').textContent = moments.lightShown(state.light);
+        $('snackCount').textContent = Object.keys(C.items).filter(id=>C.items[id].type==='supply').reduce((total,id)=>total+rpg.own(id),0);
+        
+        const bridge = qi < 0 ? C.chapterBridge?.next(state) : null;
+        let now = qi >= 0 ? { title: q.name, n: questCount(qi), goal: q.goal } : { title: '순찰 완료—! 반짝 기억 찾기', n: state.memories.length, goal: C.memories.length };
+        if (qi < 0 && state.flags.completed) {
+            const steps = C.chapterBridge?.steps || [];
+            now = { title: bridge ? '다음 밤을 준비하는 마음' : state.flags.ovenRouteReady ? '몽글 항로 · 출항 준비 완료' : '순찰 완료—!', n: steps.filter(step => state.flags[step.flag]).length, goal: steps.length };
+        }
+        now = world2?.hud() || now;
+        now = journey?.update(now) || now;
+        if (countHold <= 0) panel.quest(now); // the number waits for the light
         show('rewardDot', C.quests.some((_, i) => questComplete(i) && !state.claimed.includes(i)));
         for (const [id, key, duration] of [['skillControl', 'skill', equippedSkill.cooldown]]) {
-            $(id).querySelector('i').style.height = cooldowns[key] / duration * 100 + '%';
             $(id).setAttribute('aria-label', $(id).querySelector('b').textContent + (cooldowns[key] > .1 ? ' · ' + Math.ceil(cooldowns[key]) + '초 남음' : ''));
         }
         updateDashHUD();
-        $('attackControl').style.setProperty('--charge', Math.min(1, player.chargeT / 1.05));
-        $('attackControl').classList.toggle('charged', player.chargeReady);
         const air = !player.grounded && !player.climbing && !player.lift;
-        $('attackControl').querySelector('b').textContent = player.plunge ? '찍는 중' : air ? '내려찍기' : player.chargeReady ? '놓기!' : player.chargeHeld && player.chargeT > .25 ? '모으기' : '정화';
-        $('attackControl').setAttribute('aria-label', air ? '공중 내려찍기 · 아래쪽 적 공격' : '정화 · 짧게 기본 공격, 길게 모아 강한 공격');
+        $('attackControl').querySelector('b').textContent = player.plunge ? '찍는 중' : air ? '내려찍기' : player.chargeReady ? '놓기!' : player.chargeHeld && player.chargeT > .15 ? '모으기' : '정화';
+        $('attackControl').setAttribute('aria-label', air ? '공중 내려찍기 · 아래쪽 어둑이 공격' : '정화 · 짧게 기본 공격, 길게 모아 강한 공격');
         $('jumpControl').querySelector('b').textContent = air && !player.airJumpUsed && !player.plunge ? '2단 점프' : '점프';
         $('jumpControl').setAttribute('aria-label', player.plunge ? '내려찍는 중 · 착지 후 점프' : air ? (player.airJumpUsed ? '공중 점프 사용 완료 · 착지하면 회복' : '이단 점프 가능') : '점프 · 공중에서 한 번 더 누르면 이단 점프');
         const boss = enemies.find(e => (window.DREAM_BOSS?.is(e)||e.type==='boss') && !e.dead);
-        show('bossHud', !!boss && (state.map===19 || state.map===4&&state.flags.bossIntroduced));
+        show('bossHud', !!boss && !['scene', 'dialogue'].includes(mode) && (state.map===19&&state.flags.bossTwoMet || state.map===4&&state.flags.bossIntroduced));
         if (boss) {
-            $('bossFill').style.width = boss.hp / boss.max * 100 + '%';
-            $('bossHud').querySelector('b').textContent=C.creatures[boss.type].name;
-            $('bossCount').textContent = (boss.bossStage||1)+'/3 단계 · 남은 걱정 ' + Math.ceil(boss.hp / boss.max * 100) + '%';
-            $('bossMood').textContent = window.DREAM_BOSS?.hint(boss)||'잊어둔 걱정이 모인';
-        }
-        if (lastQuest !== qi) {
-            if (lastQuest >= 0 && qi !== lastQuest && mode === 'play')
-                toast('순찰 의뢰 완료 · 수첩에서 꿈도장을 찍어주세요.');
-            lastQuest = qi;
+            const name = (C.regionCreatures?.[boss.variant] || C.creatures[boss.type]).name, step = (boss.bossStage || 1) - 1;
+            $('bossHud').querySelector('b').textContent = name;
+            $('bossMood').textContent = DREAM_BOSS.names(boss)[step];
+            $('bossHud').querySelector('.bb').setAttribute('aria-label', `${name} · ${step + 1}/3 단계 · 남은 걱정 ${Math.ceil(boss.hp / boss.max * 100)}%`);
         }
     }
     function tick(dt) {
         clock += dt;
+        moments.tick(dt, mode);
+        if (countHold > 0) countHold -= dt;
+        if (mode === 'play' && slowT > 0 && hitstop <= 0) { slowT -= dt; dt *= slowRate; }
         if(mode==='modal'){
             audio.update(dt);
             if(modalKind==='cook')rpg.update(dt);
-            if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)show('toast',false);}
+            tickToast(dt);
             return;
         }
-        if (mode === 'dialogue') conversation.update(dt);
+        if (mode === 'dialogue') {
+            conversation.update(dt); updateCamera(dt);
+            if (player) { // a blow already on its way is seen through to its end while they talk
+                for (const k of ['attackT', 'dodgeT', 'hitT', 'landSquash', 'plungeLandT']) player[k] = Math.max(0, player[k] - dt);
+                DREAM_BODY.tick(player, enemies, dt);
+            }
+        }
         if(mode==='play'||mode==='dialogue')for(const e of enemies)window.DREAM_PURIFICATION.tick(e,dt);
-        if (mode === 'play') {
+        if (['play', 'scene', 'dialogue'].includes(mode)) { // effects never wait for a scene or a talk to end
             for (const v of impacts) {
                 v.life -= dt;
                 if (v.follow) { v.x = player.x; v.y = player.y + v.dy; }
@@ -1490,23 +1754,9 @@
         rpg.update(dt);
         world.update();
         remaster.update(dt);
-        for (const [timer, id] of [['toastTimer', 'toast']]) {
-            if (toastTimer > 0) {
-                toastTimer -= dt;
-                if (toastTimer <= 0)
-                    show(id, false);
-            }
-        }
-        if (speechTimer > 0) {
-            speechTimer -= dt;
-            if (speechTimer <= 0)
-                show('speech', false);
-        }
-        if (splashTimer > 0 && mode === 'play') {
-            splashTimer -= dt;
-            if (splashTimer <= 0)
-                show('zoneSplash', false);
-        }
+        tickToast(dt);
+        if (mode === 'play' && state.story && (storyT -= dt) <= 0)
+            startDialogue(state.story, OWED[state.story]);
         if (mode === 'play') {
             state.time += dt;
             transition = Math.max(0, transition - dt);
@@ -1518,6 +1768,7 @@
             world2?.sync();
             window.DREAM_W2_ROUTES?.carry(state,player,dt);
             updatePlayer(dt);
+            DREAM_BODY.tick(player, enemies, dt);
             world2?.tick(dt);
             if (mode === 'play') {
                 for (const e of enemies) {
@@ -1571,30 +1822,47 @@
             particles = particles.filter(p => p.life > 0);
             for (const t of texts) {
                 t.life -= dt;
-                t.y -= dt * 45;
+                if (!t.stay && !t.foe) t.y -= dt * 45;
             }
             texts = texts.filter(t => t.life > 0);
             for (const r of rings)
                 r.life -= dt;
             rings = rings.filter(r => r.life > 0);
         }
-        shake = Math.max(0, shake - dt * 20);
+    }
+    // A place whose pictures are not here yet: hold everything and say so.
+    function waitForArt() {
+        const place = mode === 'dialogue' && dialogueKey.startsWith('w2') ? 11 : state?.map, part = mode === 'title' ? 1 : art.ready(place), on = part < 1;
+        if (on !== artWaiting) { artWaiting = on; clearControls(); show('artWait', on); $('artPlace').textContent = C.maps[place]?.name || ''; }
+        if (on) $('artBar').style.width = part * 100 + '%';
+        return on;
     }
     function loop(time) {
-        const dt = Math.min(.04, (time - lastTime) / 1000 || .016);
+        requestAnimationFrame(loop); // first, so one bad frame never stops the game
+        const gap = time - lastTime, dt = Math.min(.04, gap / 1000 || .016);
         lastTime = time;
-        if (orientationBlocked) { requestAnimationFrame(loop); return; }
+        if (orientationBlocked || waitForArt()) return;
+        watchFrames(gap);
         tick(dt);
-        lobby?.update(dt,mode,modalKind);
-        if(gameAssetsReady&&sessionStarted&&(mode!=='modal'||menuBackdropDirty||lastDrawMode!==mode)){
-            renderer.draw({ state, player, enemies, particles, texts, waves, rings, camera, cameraY, clock, companion, pet, mode, shake, transition, settings, rpgInfo: rpg.view(), impacts, gateOpen: world.gateOpen });
+        panel.frame(dt);
+        if (mode === 'title') titleScene.update(dt);
+        window.DREAM_WINDOWS.update(dt, { mode, lite: lite(), still: settings.reducedMotion || matchMedia('(prefers-reduced-motion:reduce)').matches });
+        if(mode!=='title'&&mode!=='opening'&&mode!=='ending'&&!(mode==='dialogue'&&conversation.covers())&&(mode!=='modal'||!window.DREAM_WINDOWS.covers()&&(menuBackdropDirty||lastDrawMode!==mode))){
+            try {
+                renderer.draw({ state, player, enemies, particles, texts, waves, rings, camera, cameraY, view: view(), clock, companion, pet, mode, transition, settings, rpgInfo: rpg.view(), impacts, gateOpen: world.gateOpen, scene: wide ? window.dreamScene(currentMap().id, images) : null, lite: lite(), hud, intro: moments.intro, said: panel.says, card: panel.card, got: panel.got, hurtT: panel.hurt, rival: mode === 'play' && !moments.intro ? rival() : null, asking: asking() && interaction?.type === 'portal', spoken: asking() ? interaction : null,
+                    way: mode === 'play' && !moments.band && !moments.intro && !asking() && !rival() && panel.quiet > 2.5 ? journey.step() : null });
+            } catch (error) {
+                for (let i = 0; i < 40; i++) renderer.ctx.restore(); // back to the bottom of the pile
+                throw error;
+            }
             menuBackdropDirty=false;lastDrawMode=mode;
         }
-        requestAnimationFrame(loop);
     }
     const keyMap = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', KeyA: 'attack', KeyJ: 'attack', Space: 'jump' };
     addEventListener('keydown', e => {
-        if (orientationBlocked || e.ctrlKey || e.metaKey || e.altKey) return;
+        if (/^(Tab|Arrow)/.test(e.code)) $('stage').classList.toggle('keys', mode !== 'play'); // shows where the keys are
+        if (orientationBlocked || artWaiting || e.ctrlKey || e.metaKey || e.altKey) return;
+        if (mode === 'scene') { e.preventDefault(); if (!e.repeat) moments.skip(); return; }
         if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName) && !['Escape', 'Tab'].includes(e.code))
             return;
         const dialogueControl = mode === 'dialogue' && e.target.closest('button') && e.target.id !== 'dialogueNext';
@@ -1620,15 +1888,18 @@
             }
             return;
         }
+        if (mode === 'ending') { if (!e.repeat && ending.hurry()) e.preventDefault(); return; }
         if (mode === 'modal') {
-            if (rpg.key(e))
+            if (e.repeat && e.code === 'Enter') return e.preventDefault(); // a held key would buy again and again
+            if (rpg.key(e) || window.DREAM_WINDOWS.key(e))
                 return;
             if (modalKind === 'fail') {
                 if (e.code === 'KeyR')
                     retry();
                 return;
             }
-            if (e.code === 'Escape' || (e.code === 'KeyM' && modalKind === 'map') || (e.code === 'KeyN' && modalKind === 'journal') || (['KeyW','KeyI'].includes(e.code) && modalKind === 'bag') || (e.code === 'KeyP' && ['pets','petChoice','petHatch'].includes(modalKind)) || (e.code === 'KeyC' && ['wardrobe', 'characterDetail'].includes(modalKind)))
+            if (e.code === 'Escape' && window.DREAM_WINDOWS.back()) return;
+            if (e.code === 'Escape' || (e.code === 'KeyN' && modalKind === 'journal') || (['KeyW','KeyI'].includes(e.code) && modalKind === 'bag') || (e.code === 'KeyP' && ['pets','petChoice','petHatch'].includes(modalKind)) || (e.code === 'KeyU' && modalKind === 'growth') || (e.code === 'KeyC' && ['wardrobe', 'characterDetail'].includes(modalKind)))
                 closeModal();
             return;
         }
@@ -1646,11 +1917,11 @@
         if (e.code === 'KeyE')
             interact();
         if (e.code === 'KeyL')
-            journey.localMap();
+            chart.open('near');
         if (e.code === 'KeyV')
-            remaster.archive();
+            chart.open('sea');
         if (e.code === 'KeyM')
-            openMap();
+            chart.open();
         if (e.code === 'KeyN')
             journal('toggle');
         if (e.code === 'Escape')
@@ -1701,7 +1972,7 @@
     addEventListener('pageshow', clearControls);
     document.addEventListener('touchcancel', clearControls, {passive:true});
     document.addEventListener('visibilitychange', () => {
-        if (document.hidden) releaseInputs();
+        if (document.hidden) { releaseInputs(); remaster?.stopVoice(); }
         else clearControls();
     });
     addEventListener('pagehide', save);
@@ -1723,28 +1994,21 @@
     addEventListener('pageshow',settleOrientation);
     document.addEventListener('fullscreenchange',settleOrientation);
     controls = window.createDreamControls({
-        keys, keyMap, playing: () => mode === 'play' && !orientationBlocked,
+        keys, keyMap, playing: () => mode === 'play' && !orientationBlocked && !artWaiting,
         action, activate: () => { autoWalk = false; audio.unlock(); },
         releaseJump, releaseAttack
     });
-    if (controls.touch) {
-        $('skillControl').querySelector('b').textContent = '꿈빛';
-        $('burstControl').querySelector('b').textContent = '공명';
-    }
     $('inventoryButton').onclick = () => rpg.bag('toggle');
     $('startButton').onclick = newGame;
-    $('continueButton').onclick = () => start();
-    $('titleHelp').onclick = help;
-    $('titleRights').onclick = () => openModal('rights', '꿈길을 만든 사람 · 이용 안내', window.DREAM_RIGHTS_HTML, 'OUR DREAMY NIGHTS');
-    $('mapButton').onclick = openMap;
+    $('continueButton').onclick = () => { audio.unlock(); titleScene.leave(() => start()); };
+    $('titleHelp').onclick = () => rest.open('help');
+    $('titleRights').onclick = () => window.DREAM_BENCH.small({ openModal }, 'rights', '꿈길을 만든 사람 · 이용 안내', window.DREAM_RIGHTS_HTML, { title: true });
+    $('mapButton').onclick = () => chart.open();
     $('journalButton').onclick = () => journal('toggle');
     $('questCard').onclick = () => journal('missions');
-    $('journeyWorld').onclick = () => journey.seaMap();
-    $('journeyLocal').onclick = () => journey.localMap();
-    $('journeyOverview').onclick = () => world.map();
-    $('pauseButton').onclick = pause;
-    $('tagPortrait').onclick = () => rpg.details();
-    $('snackButton').onclick = heal;
+    $('pauseButton').onclick = () => pause();
+    $('activePortrait').onclick = () => rpg.details();
+    $('tagPortrait').onclick = () => world.wardrobe();
     $('interactButton').onclick = interact;
     $('voiceReplay').onclick = () => remaster.replay();
     $('voiceToggle').onclick = () => {
@@ -1756,19 +2020,10 @@
         else
             remaster.stopVoice();
     };
-    $('localMapButton').onclick = () => journey.localMap();
-    $('worldArchiveButton').onclick = () => remaster.archive();
     $('dialogueNext').onclick = () => nextDialogue();
-    $('dialogueText').onclick = () => nextDialogue();
+    $('dialogue').onclick = e => { if (!e.target.closest('button')) nextDialogue(); };
     $('dialogueSkip').onclick = () => nextDialogue(true);
-    $('modalClose').onclick = closeModal;
-    $('exploreButton').onclick = () => {
-        show('ending', false);
-        setMode('play');
-        enterMap(2);
-        say(C.chapterBridge?.next(state)?.label||'항구에 남은 반짝 기억도 찾아보자!');
-    };
-    $('endingTitle').onclick = toTitle;
+    $('modalClose').onclick = () => window.DREAM_WINDOWS.back() || closeModal();
     document.querySelectorAll('.sound-toggle').forEach(b => b.onclick = () => {
         setSound(!settings.sound);
     });
@@ -1785,28 +2040,61 @@
         }
     });
     // Read-only inspection is useful for verifying a playthrough without changing game state.
-    window.DreamGame = Object.freeze({ inspect: () => state ? JSON.parse(JSON.stringify({ mode, assetLoading:{ready:gameAssetsReady,...assetStatus}, orientationBlocked, modalKind, state, player, pet, enemies, cooldowns, controls: controls?.inspect(), interaction, camera, cameraY, autoWalk, solo: true, companions: [], hitstop, impacts, audioEvents: audio.events || [], audioMix:audio.inspect(), musicTheme: audio.scoreTheme, musicChanges: audio.musicChanges || [], journey: journey?.target(), nextAction: journey?.instruction(), loot: rpg.view().loot, voice: remaster.voiceStatus(), opening: opening?.inspect(), lobby:lobby?.inspect(), dialogue: mode === 'dialogue' ? conversation.inspect() : null, quest: activeQuest() })) : { mode }, version: '4.63.2' });
+    window.DreamGame = Object.freeze({ inspect: () => state ? JSON.parse(JSON.stringify({ mode, orientationBlocked, modalKind, state, player, enemies, cooldowns, controls: controls?.inspect(), interaction, camera, cameraY, autoWalk, solo: true, companions: [], hitstop, impacts, audioEvents: audio.events || [], audioMix:audio.inspect(), musicTheme: audio.scoreTheme, musicChanges: audio.musicChanges || [], journey: journey?.target(), nextAction: journey?.instruction(), loot: rpg.view().loot, voice: remaster.voiceStatus(), opening: opening?.inspect(), window:window.DREAM_WINDOWS.inspect(),title:titleScene?.inspect(), dialogue: mode === 'dialogue' ? conversation.inspect() : null, quest: activeQuest() })) : { mode }, version: '4.70.0' });
     opening = window.createDreamOpening({
-        hasSavedGame: () => !!loadSave(), mount: $('stage'), source: 'assets/intro/first-night.mp4?v=4.27.1', poster: 'assets/delivery-v461/first-night-poster-6ec904f6.webp', settings, setSound,
+        hasSavedGame: () => !!loadSave(), mount: $('stage'), music: 'assets/intro/first-night.mp4?v=4.27.1', hero: () => titleScene?.hero, settings, setSound, cue: k => audio.sfx(k),
         onOpen() { remaster?.stopVoice(); setMode('opening'); show('title', false); },
-        onClose() { toTitle(); $('startButton').focus({preventScroll:true}); }
+        // The first time, the film leads straight to choosing a keeper.
+        onClose(first, then) { if (then) { toTitle(); then(); return; } if (replaying) { setMode('play'); pause('story'); return; } toTitle(); if (first) newGame(); else document.querySelector('#goWrap button').focus({ preventScroll: true }); }
     });
-    $('openingReplay').onclick = () => { if (mode === 'title') opening.open(); };
+    $('openingReplay').onclick = () => { if (mode === 'title') rest.open('story'); };
+    panel = window.createDreamHud({
+        get state() { return state; }, get player() { return player; }, get mode() { return mode; }, get cooldowns() { return cooldowns; }, get interaction() { return interaction; },
+        get calm() { return settings.reducedMotion; }, get busy() { return moments.showing; }, get band() { return moments.band; }, get sceneT() { return moments.intro?.t ?? 9; },
+        get boss() { return rival(); }, get foeNear() { return enemies.some(e => !e.dead && Math.abs(e.x - player.x) < 700); }, get met() { return mode === 'play' && !moments.intro; },
+        get combo() { return rpg.combo(); }, get shine() { return rpg.shining; }, get dash() { return dodgeCooldownDuration; }, chargeFull: DREAM_COMBAT.charge.two, maxHP, lightShown: n => moments.lightShown(n),
+        get skill() { const s = window.DREAM_PROGRESS.skill(state); return { cooldown: s.cooldown, index: [Math.max(0, ['attack', 'guard', 'control'].indexOf(s.id)), s.master ? 2 : 0] }; },
+        toScreen(x, y) { const p = view().toScreen(x, y); return { x: p.x / hud.u, y: p.y / hud.u - hud.top }; }
+    });
+    moments = window.createDreamMoments({ $, settings, game: {
+        get camera() { return camera; }, set camera(x) { camera = x; }, get view() { return view(); }, set push(p) { push = p; },
+        cameraAt,
+        get touch() { return !!controls?.touch; },
+        get shine() { return rpg.shining || !!panel?.got; }, get fighting() { return !$('bossHud').classList.contains('hidden'); },
+        progress() { const i = window.DREAM_PROGRESS.info(state); return { level: level(), fill: xpFill || Math.min(1, i.current / i.total) }; },
+        refresh: () => { if (state && mode !== 'title') updateHUD(); },
+        sound: k => audio.sfx(k),
+        notice: text => toast(text, 4),
+        levelLight() {
+            audio.sfx('levelUp');
+            fx(player.x, player.y, 'levelUp', { follow: true });
+        },
+        roar(e, on) {
+            e.action = on ? 'strike' : null;
+            if (!on) return;
+            DREAM_BODY.kick(clock, 'stagger', 1);
+            audio.sfx('bossRise', e);
+            { const h = window.DREAM_MOTION_ART.creatures[e.variant || e.type]?.height || 250; fx(e.x, (e.floorY ?? GROUND) - h * .5, 'boss-rise', { size: h, dir: 1 }); }
+        }
+    } });
+    addEventListener('pointerdown', () => { $('stage').classList.remove('keys'); if (mode === 'scene') moments.skip(); });
+    $('modal').addEventListener('click', e => { if (e.target.closest('button,a,select,summary')) audio.sfx('tap'); }, true);
     async function boot() {
         fit();
         applySettings();
         const loadingScreen = window.createDreamLoading({root:$('loading'),settings});
-        // Only entry artwork gates the first screen. World assets load afterwards.
-        const entryFiles=['assets/loading-harbor-v4591.webp','assets/harbor-water-plate-v460.webp',DREAM_LOBBY_ART.ari.file,DREAM_LOBBY_ART.popo.file];
-        let entryDone=0;const entryFailures=[];
-        await Promise.all(entryFiles.map(url=>new Promise(resolve=>{const image=new Image();image.fetchPriority='high';image.onload=()=>{loadingScreen.progress(++entryDone,entryFiles.length);resolve();};image.onerror=()=>{entryFailures.push(url);resolve();};image.src=url;})));
-        if(entryFailures.length){loadingScreen.fail(entryFailures.length);return;}
-        lobby=window.createDreamLobby({stage:$('stage'),settings});
+        const from = loadSave()?.map ?? 0, failed = await art.first([0, from], loadingScreen.progress);
+        if (failed) {
+            loadingScreen.fail(failed);
+            return;
+        }
+        titleScene = window.createDreamTitle({ root: $('title'), stage: $('stage'), settings });
+        await titleScene.load;
+        if (!opening.canStart()) await opening.load().catch(() => {}); // drawn ready behind the loading picture, so the first press does not stumble
+        window.DREAM_WINDOWS.init(images);
         renderer = new window.DreamRenderer($('world'), images, C);
-        growthUI=window.createDreamProgressUI({get reducedMotion(){return settings.reducedMotion;},get state(){return state;},get player(){return player;},get mode(){return mode;},openModal,save,refresh:updateHUD,sound:k=>audio.sfx(k),back:()=>rpg.details(),preview:(canvas,options)=>renderer.previewHero(canvas,state,options),changed:()=>{player.skillShield=false;player.skillShieldT=0;player.dashGift=0;}});
-        $('levelText').classList.add('growth-hud-link');$('levelText').setAttribute('role','button');$('levelText').tabIndex=0;
+        growthUI=window.createDreamProgressUI({learned:moments.learned,get state(){return state;},get player(){return player;},get mode(){return mode;},openModal,save,refresh:updateHUD,sound:k=>audio.sfx(k),changed:()=>{player.skillShield=0;player.skillShieldT=0;player.dashGift=0;}});
         $('levelText').onclick=()=>{if(mode==='play')growthUI.open();};
-        $('levelText').onkeydown=e=>{if(['Enter',' '].includes(e.key)&&mode==='play'){e.preventDefault();e.stopPropagation();growthUI.open();}};
         state = defaultState();
         player = makePlayer(state.x);
         player.y = state.y ?? GROUND;
@@ -1815,12 +2103,10 @@
         show('loading', false);
         toTitle();
         if(window.DREAM_SOUND_POLICY.mobile()&&!settings.soundChosen){
-            openModal('soundChoice','소리와 함께 꿈길을 걸을까요?', '<div class="sound-choice-copy"><p>원하는 소리 설정을 한 번 골라주세요.<br>다음에 접속해도 이 선택을 기억해요.</p><p>휴대폰의 무음 상태를 따르는 기능은 브라우저마다 달라요. 조용히 플레이하려면 ‘소리 없이 시작’을 선택해주세요.</p><div class="sound-choice-actions"><button id="chooseSoundOn" class="primary">소리 켜고 시작 ♫</button><button id="chooseSoundOff" class="secondary">소리 없이 시작</button></div></div>','OUR DREAMY NIGHTS');
-            const choose=enabled=>{setSound(enabled);closeModal();if(!window.DREAM_W2_PREVIEW)opening.maybeShow();};
-            $('chooseSoundOn').onclick=()=>choose(true);$('chooseSoundOff').onclick=()=>choose(false);$('chooseSoundOn').focus({preventScroll:true});
-        }else if(!window.DREAM_W2_PREVIEW)opening.maybeShow();
-        gameAssetTask=prepareGameImages();
+            window.DREAM_SMALL.sound({ openModal }, { hero: loadSave()?.active || 'ari', choose(on) { setSound(on); closeModal(); } });
+        }
         requestAnimationFrame(loop);
+        art.rest(from);
     }
     rpg = window.createDreamRPG({ get reducedMotion(){return settings.reducedMotion;}, get state() {
             return state;
@@ -1836,7 +2122,7 @@
             const ex = world.exits(2).find(e => e.to === 10);
             if (state.map !== 2 || !state.flags.ovenRouteReady || !ex || !world.gateOpen(ex.gate)) return false;
             closeModal();world.travel(ex);return true;
-        }, maxHP, level, toast, floatText, spark, ring, say, save, refresh: updateHUD, openModal, closeModal, dialogue: startDialogue, memory, ending: showEnding, activeQuest, hit, fx, sound: kind => audio.sfx(kind), isWorldObject: obj => world.isSpecial(obj), worldInteract: obj => world.interact(obj), worldLabel: obj => world.label(obj), wardrobe: (...args) => world.wardrobe(...args), pets:()=>rpg.pets(), growth:()=>growthUI.open(), petReaction:()=>{pet.happy=1.3;}, preview: (canvas, options) => renderer.previewHero(canvas, state, options) });
+        }, maxHP, level, toast, floatText, spark, ring, say, guide, save, refresh: updateHUD, openModal, closeModal, dialogue: startDialogue, owe, memory, ending: showEnding, activeQuest, hit, fx, cast: startCast, slowMotion, sound: kind => audio.sfx(kind), quiet: (one, sec) => audio.fade(one, sec), got: rows => panel.gave(rows), get band() { return moments.band; }, isWorldObject: obj => world.isSpecial(obj), worldInteract: obj => world.interact(obj), worldLabel: obj => world.label(obj), wardrobe: (...args) => world.wardrobe(...args), pets:()=>rpg.pets(), growth:()=>growthUI.open(), petReaction:()=>{pet.happy=1.3;}, preview: (canvas, options) => renderer.previewHero(canvas, state, options) });
     world = window.createDreamWorld({ get state() {
             return state;
         }, get player() {
@@ -1847,7 +2133,7 @@
             return modalKind;
         }, get enemies() {
             return enemies;
-        }, details: () => rpg.details(), own: rpg.own, add: rpg.add, take: rpg.take, icon: rpg.icon, save, toast, enterMap, openModal, closeModal, dialogue: startDialogue, memory, sound: kind => audio.sfx(kind), refresh: updateHUD, activeQuest, questComplete, questCount, preview: (canvas, options) => renderer.previewHero(canvas, state, options) });
+        }, details: () => rpg.details(), own: rpg.own, add: rpg.add, take: rpg.take, icon: rpg.icon, quiet: (one, sec) => audio.fade(one, sec), save, toast, enterMap, openModal, closeModal, dialogue: startDialogue, memory, sound: kind => audio.sfx(kind), refresh: updateHUD, fx, activeQuest, questComplete, questCount, preview: (canvas, options) => renderer.previewHero(canvas, state, options) });
     remaster = window.createDreamRemaster({ get state() {
             return state;
         }, get player() {
@@ -1856,15 +2142,25 @@
             return mode;
         }, get modalKind() {
             return modalKind;
-        }, settings, maxHP, save, toast, openModal, closeModal, add: rpg.add, sound: k => audio.sfx(k), spark, worldMap: () => world.map(), duck: v => {
-            audio.ducked = v;
+        }, settings, maxHP, save, toast, openModal, closeModal, add: rpg.add, sound: k => audio.sfx(k), spark, duck: v => {
+            audio.duck(v);
         } });
-    journey = window.createDreamJourney({get state(){return state;},get player(){return player;},get enemies(){return enemies;},get renderer(){return renderer;},activeQuest,route:world.route,openModal,closeModal,islandMap:()=>world.map(),archive:()=>remaster.archive()});
+    journey = window.createDreamJourney({get state(){return state;},get player(){return player;},get enemies(){return enemies;},get renderer(){return renderer;},activeQuest,route:world.route,openModal,closeModal});
     orientationGate=window.DREAM_ORIENTATION.create(blocked=>{
         orientationBlocked=blocked; clearControls();
         if(blocked){audio.silence();remaster?.stopVoice();}
         opening?.setOrientationBlocked(blocked);
     });
-    world2 = window.createDreamWorld2?.({get state(){return state;},get player(){return player;},get mode(){return mode;},get enemies(){return enemies;},maxHP,openModal,closeModal,dialogue:startDialogue,add:rpg.add,take:rpg.take,own:rpg.own,save,toast,refresh:updateHUD});
+    world2 = window.createDreamWorld2?.({get state(){return state;},get player(){return player;},get mode(){return mode;},get enemies(){return enemies;},maxHP,openModal,closeModal,dialogue:startDialogue,add:rpg.add,own:rpg.own,take:rpg.take,icon:rpg.icon,sound:k=>audio.sfx(k),get modalKind(){return modalKind;},save,toast,refresh:updateHUD});
+    const rest = window.createDreamPause({ get state() { return state; }, get title() { return !sessionStarted; }, get wide() { return wide; }, settings, save: saveSettings, setSound, stories, replay, openModal, closeModal, enterMap, toTitle,
+        audio, quality(k) { settings.quality = k; autoLite = false; slowFrames = paceBefore = 0; saveSettings(); fit(); } });
+    const chart = window.createDreamMap({ get state() { return state; }, get player() { return player; }, get mode() { return mode; }, get modalKind() { return modalKind; }, get renderer() { return renderer; }, activeQuest, target: journey.target, instruction: journey.instruction, route: world.route, gateOpen: world.gateOpen, openModal, closeModal, enterMap });
+    const notebook = window.createDreamJournal({ get state() { return state; }, get modalKind() { return modalKind; }, activeQuest, questComplete, questCount, instruction: journey.instruction, sides: rpg.sides, add: rpg.add, icon: rpg.icon, sound: name => audio.sfx(name), save, refresh: updateHUD, toast, dialogue: startDialogue, openMap: () => { closeModal(true); chart.open(); }, openModal, closeModal });
+    const ending = window.createDreamEnding({ get state() { return state; }, icon: rpg.icon, openModal, toTitle, explore() {
+        const next = C.chapterBridge?.next(state)?.label;
+        closeModal(true); setMode('play'); enterMap(2);
+        toast('여러분이 전한 마음이 항구에 남았어요. 다음 꿈길은 몽글 오븐 마을이에요.', 5);
+        say(next || '항구에 남은 반짝 기억도 찾아보자!');
+    } });
     boot();
 })();

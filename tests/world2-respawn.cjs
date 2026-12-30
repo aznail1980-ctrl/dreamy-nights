@@ -4,7 +4,7 @@ const names=JSON.parse(fs.readFileSync(path.join(__dirname,'chapter-one-regressi
 for(const n of [...names,'world2-content','boss-combat'])vm.runInContext(fs.readFileSync(path.join(root,n+'.js'),'utf8'),c);
 const game=fs.readFileSync(path.join(root,'game.js'),'utf8');
 function extract(name){const start=game.indexOf('    function '+name+'('),end=game.indexOf('\n    function ',start+5);return game.slice(start,end);}
-vm.runInContext('var C=DREAM_CONTENT,GROUND=651,state={flags:{},killed:[]},player={x:0};function currentMap(){return C.maps[state.map]}\n'+extract('canRespawnEnemy')+extract('makeEnemies')+extract('updateEnemy'),c);
+vm.runInContext('var C=DREAM_CONTENT,GROUND=651,state={flags:{},killed:[]},player={x:0},camera=0,cameraY=0,zoom=1,push=null,W=1440,H=810;window.dreamView=()=>({left:player.x-720,right:player.x+720,top:0,bottom:810});function currentMap(){return C.maps[state.map]}\n'+extract('canRespawnEnemy')+extract('makeEnemies')+extract('updateEnemy'),c);
 let normals=0,bosses=0;
 for(let map=10;map<20;map++){
  const defs=c.DREAM_CONTENT.maps[map].enemies;c.state.map=map;c.state.flags={};c.state.killed=defs.map(e=>e.id);

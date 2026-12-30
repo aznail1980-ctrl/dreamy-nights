@@ -2,7 +2,7 @@ const fs=require('fs'),path=require('path'),assert=require('assert/strict'),{chr
 const root=path.resolve(__dirname,'..'),out=path.join(root,'test-results'),url='file://'+path.join(root,'index.html');
 (async()=>{const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||undefined}),errors=[];fs.mkdirSync(out,{recursive:true});try{
 const p=await browser.newPage({viewport:{width:1440,height:1000}});p.on('pageerror',e=>errors.push(e.message));
-await p.addInitScript(()=>{localStorage.setItem('dreamy-nights-opening-v1','seen');localStorage.setItem('dreamy-nights-settings-v1',JSON.stringify({sound:false,soundChosen:true,voice:false}));let q=[],t=0;window.requestAnimationFrame=fn=>(q.push(fn),q.length);window.__step=n=>{for(let i=0;i<n;i++){t+=1000/60;const jobs=q;q=[];jobs.forEach(fn=>fn(t));}};});
+await p.addInitScript(()=>{localStorage.setItem('dreamy-nights-opening-complete-v3','complete');localStorage.setItem('dreamy-nights-settings-v1',JSON.stringify({sound:false,soundChosen:true,voice:false}));let q=[],t=0;window.requestAnimationFrame=fn=>(q.push(fn),q.length);window.__step=n=>{for(let i=0;i<n;i++){t+=1000/60;const jobs=q;q=[];jobs.forEach(fn=>fn(t));}};});
 await p.goto(url);await p.waitForFunction(()=>window.DreamGame?.inspect().mode==='title',{},{timeout:45000});
 await p.evaluate(()=>{const original=DreamRenderer.prototype.actor;DreamRenderer.prototype.actor=function(...args){window.__renderer=this;return original.apply(this,args);};});
 await p.click('#startButton');await p.click('#confirmHero');await p.waitForFunction(()=>DreamGame.inspect().mode==='dialogue');await p.click('#dialogueSkip');await p.evaluate(()=>__step(5));

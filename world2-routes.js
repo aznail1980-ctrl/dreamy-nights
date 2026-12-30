@@ -9,7 +9,7 @@
  const bases={
   13:[{x:100,y:91,w:700},{x:850,y:251,w:750},{x:1650,y:431,w:800}],
   17:[{x:1250,y:431,w:1350},{x:2400,y:211,w:1100}],
-  16:[{x:900,y:431,w:340},{x:1770,y:211,w:390},{x:2150,y:311,w:220},{x:2350,y:411,w:220},{x:2550,y:311,w:220},{x:2750,y:211,w:220},{x:2950,y:321,w:220},{x:2150,y:541,w:220},{x:2550,y:541,w:220},{x:2850,y:531,w:260},{x:3150,y:431,w:550},{x:4000,y:431,w:370}],
+  16:[{x:900,y:431,w:340},{x:1750,y:211,w:400},{x:2120,y:331,w:250},{x:2350,y:411,w:220},{x:2550,y:311,w:220},{x:2750,y:211,w:220},{x:2950,y:321,w:220},{x:2080,y:511,w:300},{x:2550,y:541,w:220},{x:2850,y:531,w:260},{x:3150,y:431,w:550},{x:4000,y:431,w:370}],
   18:[{x:350,y:431,w:650},{x:1150,y:311,w:600}],
   15:[{x:400,y:431,w:700},{x:2000,y:431,w:700},{x:1300,y:211,w:500}],
   10:[{x:1350,y:431,w:750},{x:2200,y:211,w:800},{x:2900,y:91,w:350}],
@@ -74,7 +74,7 @@
    if(n>=3)platforms.push({x:1100,y:191,w:950,w2:true,warm:true});
    if(n>=4)ladders.push({x:820,top:191,bottom:651});
   }
-  if(s.map===13){ladders=[{x:250,top:91,bottom:651},{x:1100,top:251,bottom:651},{x:1950,top:431,bottom:651}];if(s.w2.snow||s.flags.w2_sugarSnowSlope){platforms.push({x:800,y:91,w:1550,w2:true,warm:true});ladders.push({x:2200,top:91,bottom:431});}}
+  if(s.map===13){ladders=[{x:250,top:91,bottom:651},{x:1100,top:251,bottom:651},{x:1950,top:431,bottom:651}];if(s.w2.snow||s.flags.w2_sugarSnowSlope){platforms.push({x:800,y:91,w:1550,w2:true,warm:true});ladders.push({x:2320,top:91,bottom:431});}}
   if(s.map===16){
    // No ladders: the wheel, crossed bread shelves and two safe approach steps form the route.
    platforms.push({x:680,y:541,w:220,w2:true},{x:3100,y:541,w:220,w2:true},{x:4000,y:541,w:250,w2:true},...millPlatforms(s.time));
@@ -94,16 +94,53 @@
   s.w2.cracks=i+1;sync(s);p.y+=8;p.grounded=false;p.vy=240;p.plungeUsed=false;return true;
  }
  function target(s){
-  if(s.map===10&&s.flags.w2_madeleineStow&&!s.flags.w2_proofingYard){const i=flour.findIndex(e=>!s.killed.includes(e.id));if(i>=0)return{map:10,x:flour[i].x,y:flour[i].y,label:'밀가루뭉치를 정화해 반죽 길 열기',kind:'enemy'};}
-  if(s.map===12&&!s.flags.w2_coldOvenAlley){const n=Math.min(3,s.w2.ovens),o=ovens[n];return{map:12,...(s.w2.ember>0?o:n?ovens[n-1]:{x:550,y:651}),label:s.w2.ember>0?(n+1)+'번째 오븐 앞에서 공명하기':'켜진 오븐이나 등잔에서 불씨 받기',kind:'story'};}
-  if(s.map===14&&!s.flags.w2_chocoCave){const i=cracked(s);return{map:14,...(i<3?seals[i]:{x:2200,y:651}),label:i<3?(i+1)+'번째 금 간 층 위에서 점프 후 내려찍기':'동굴 아래에서 바게트 영감 구하기',kind:'story'};}
+  if(s.map===10&&s.flags.w2_madeleineStow&&!s.flags.w2_proofingYard){const i=flour.findIndex(e=>!s.killed.includes(e.id));if(i>=0)return{map:10,x:flour[i].x,y:flour[i].y,label:'밀가루뭉치 · 정화해 반죽 길 열기',kind:'enemy'};}
+  if(s.map===12&&!s.flags.w2_coldOvenAlley){const n=Math.min(3,s.w2.ovens),o=ovens[n];return{map:12,...(s.w2.ember>0?o:n?ovens[n-1]:{x:550,y:651}),label:s.w2.ember>0?(n+1)+'번째 오븐 · 공명하기':'불씨 받기 · 켜진 오븐이나 등잔에서',kind:'story'};}
+  if(s.map===14&&!s.flags.w2_chocoCave){const i=cracked(s);return{map:14,...(i<3?seals[i]:{x:2200,y:651}),label:i<3?(i+1)+'번째 금 간 층':'바게트 영감 구하기 · 동굴 아래',kind:'story'};}
   return null;
  }
  function bindObjects(objects){
   for(const o of objects){if(o.id==='snow')Object.assign(o,{x:2200,y:431});if(o.kind==='jar')Object.assign(o,DREAM_WORLD2_CONTENT.jarSpots[o.i]);if(o.kind==='butter')Object.assign(o,DREAM_WORLD2_CONTENT.butterSpots[o.i]);if(o.id==='roller'){o.x=3500;o.y=431;}if(o.kind==='recipeClue')Object.assign(o,recipeClues[o.i]);if(o.kind==='oven')Object.assign(o,ovens[o.i]);if(o.id==='ember')o.x=550;if(o.id==='baguette')o.x=2200;}
  }
  function jumpBoost(s,p){return s.map===10&&pads.some((q,i)=>risen(s,i)&&Math.abs(p.y-(q.y-125))<8&&Math.abs(p.x-q.x)<q.w/2+8);}
- function instruction(s,p,t){if(t.map!==s.map)return null;if(s.map===16&&t.y<p.y-85&&t.x<1350)return '왼쪽 낮은 빵 발판부터 점프해 버터 결정으로 올라가요 · '+t.label;if(s.map===16&&t.y>p.y+85)return '발판 옆으로 내려가 아래쪽 길을 따라가요 · '+t.label;if(s.map===16&&t.y<p.y-85&&t.x>=3150)return '낮은 빵 발판부터 점프해 밀대 쪽으로 올라가요 · '+t.label;if(s.map===16&&t.y<p.y-85&&t.x<2200)return '풍차 끝 발판에 올라 기다린 뒤, 오른쪽 위 길로 점프해요 · '+t.label;if(s.map===16&&t.x>=2200&&t.x<3150)return '프레첼의 위·아래 길은 다시 만나요. 가까운 빵 발판으로 점프해요 · '+t.label;if(s.map===10&&t.y<p.y-85)return '부푼 반죽 위에서 점프해 위쪽 길로 올라가요 · '+t.label;if(s.map===14&&t.y>p.y+85)return '열린 틈으로 아래층에 내려가요 · '+t.label;if(s.map===14&&Math.abs(t.x-p.x)<140&&Math.abs(t.y-p.y)<85&&cracked(s)<3)return '점프한 뒤 공격 버튼으로 금 간 층을 내려찍어요';return null;}
+ // Words and star name one and the same next step. The windmill road has no ladders, so its steps are found here:
+ // from shelf to shelf (gap up to 150, rise up to 200), over the wheel, or down to the ground.
+ const arrow=(x,p)=>Math.abs(x-p.x)<40?'':x<p.x?'← ':'→ ';
+ function shelfStep(s,p,t){
+  const wheel={x:mill.x-285,y:mill.y,w:mill.radius*2+170,wheel:true},ground={x:0,y:651,w:C.maps[16].width},shelves=[ground,wheel,...C.maps[16].platforms.filter(q=>q.mill===undefined)];
+  const on=(q,x,y)=>Math.abs(q.y-y)<8&&x>=q.x-14&&x<=q.x+q.w+14,riding=millPlatforms(s.time).some(q=>on(q,p.x,p.y));
+  const start=riding?wheel:shelves.find(q=>!q.wheel&&on(q,p.x,p.y)),end=shelves.find(q=>!q.wheel&&on(q,t.x,t.y));if(!start||!end||start===end)return null;
+  const near=(q,x)=>Math.max(q.x+30,Math.min(q.x+q.w-30,x)),open=[{q:start,x:p.x,cost:0,first:null}],seen=new Set();
+  while(open.length){
+   const now=open.sort((a,b)=>a.cost-b.cost).shift();if(seen.has(now.q))continue;seen.add(now.q);if(now.q===end)return{from:start,to:now.first};
+   for(const q of shelves){const gap=Math.max(q.x,now.q.x)-Math.min(q.x+q.w,now.q.x+now.q.w),rise=now.q.y-q.y;
+    if(q===now.q||(q.wheel?now.q.y!==431||q.x<now.q.x:now.q.wheel?q!==ground&&(q.y!==211||q.x>1800):q!==ground&&(gap>150||rise>200)))continue;
+    const x=near(q,now.x);open.push({q,x,cost:now.cost+60+Math.abs(x-now.x)+(q===end?Math.abs(x-t.x):0),first:now.first||q});}
+  }return null;
+ }
+ let last=null;
+ function instruction(s,p,t,what){
+  if(t.map!==s.map||![10,14,16].includes(s.map))return null;
+  if(last&&last.map===s.map&&last.label===t.label&&!p.grounded&&!p.climbing)return last.step; // a jump does not change the plan
+  const step=(text,x,y,up=0)=>({text:text+' · '+what,at:{x,y,kind:up?'ladder':'step',up}});let found=null;
+  if(s.map===16){const way=shelfStep(s,p,t),q=way?.to;
+   if(q){const x=Math.max(q.x+30,Math.min(q.x+q.w-30,p.x));
+    if(q.wheel)found=step('풍차를 타고 오른쪽 위로',mill.x-mill.radius,mill.y);
+    else if(way.from.wheel)found=step(q.y<651?'오른쪽 위로 점프':'풍차에서 내려가기',x,q.y);
+    else if(q.y===651){const a=way.from.x-20,b=way.from.x+way.from.w+20;const side=t.x<=a?a:t.x>=b?b:p.x-a<b-p.x?a:b;found=step(arrow(side,p)+'발판 옆으로 내려가기',side,p.y,-1);}
+    else found=step((arrow(x,p)||'바로 ')+(q.y<p.y-8?'위 빵 발판으로':q.y>p.y+120?'아래 빵 발판으로':'옆 빵 발판으로'),x,q.y);}
+  }else if(s.map===10&&t.y<p.y-85){
+   const i=pads.findIndex((q,i)=>risen(s,i)&&(Math.abs(q.y-p.y)<8||Math.abs(q.y-125-p.y)<8)),q=pads[i],l=C.nextRouteLadder?.(C.maps[10],p,t);
+   if(q&&!(l&&Math.abs(l.ladder.x-p.x)<Math.abs(q.x-p.x)))found=Math.abs(q.y-125-p.y)<8&&Math.abs(q.x-p.x)<q.w/2+14?step('부푼 반죽에서 점프',bases[10][i].x+40,bases[10][i].y):step(arrow(q.x,p)+'부푼 반죽에 올라가기',q.x,q.y-125);
+  }else if(s.map===14){
+   const i=seals.findIndex(q=>Math.abs(q.y-p.y)<8);
+   if(t.y>p.y+85&&i>=0&&i<cracked(s))found=step(arrow(seals[i].x,p)+'열린 틈으로 아래층에',seals[i].x,p.y,-1);
+   else if(cracked(s)<3&&Math.abs(t.x-p.x)<140&&Math.abs(t.y-p.y)<85)found={text:'점프한 뒤 공격 단추 · 금 간 층 내려찍기',at:{x:t.x,y:t.y,kind:t.kind,up:0}};
+  }
+  last={map:s.map,label:t.label,step:found};return found;
+ }
+ // What has to come first before the great rolling pin moves; '' once it is free.
+ const rollerWaits=s=>s.w2.roller||s.flags.w2_pretzelMill?'':s.w2.butter.length<5?'버터 결정을 먼저 모아요 · '+s.w2.butter.length+' / 5':C.maps[16].enemies.some(e=>e.variant==='whipAvalanche'&&!s.killed.includes(e.id))?'휘핑 산사태를 먼저 정화해요':'';
  // Retry only at entrances or milestones already earned; no new save fields.
  function retryPoint(s){
   if(s.map===13)return{x:230,y:91,label:'설탕눈 언덕 입구'};
@@ -115,7 +152,7 @@
   }
   return null;
  }
- window.DREAM_W2_ROUTES={retryPoint,mill,millPlatforms,carry,recipeClues,instruction,pads,ovens,seals,sync,breakSeal,target,bindObjects,risen,litCount,cracked,jumpBoost,emberDuration:22};
+ window.DREAM_W2_ROUTES={retryPoint,rollerWaits,mill,millPlatforms,carry,recipeClues,instruction,pads,ovens,seals,sync,breakSeal,target,bindObjects,risen,litCount,cracked,jumpBoost,emberDuration:22};
 })();
 
 // The village is a familiar resting hub, not a wall of destination portals.
@@ -138,9 +175,4 @@
  // Optional low terraces frame the plaza without requiring climbing to meet residents.
  hub.platforms=[{x:950,y:431,w:750,w2:true},{x:1950,y:431,w:650,w2:true}];
  hub.ladders=[{x:1020,top:431,bottom:651},{x:2520,top:431,bottom:651}];
- const previous=DREAM_W2_ROUTES.instruction;
- DREAM_W2_ROUTES.instruction=(s,p,t)=>{
-  if(s.map===11){const direction=Math.abs(t.x-p.x)<95?'가까이 있어요':t.x<p.x?'왼쪽으로':'오른쪽으로';return direction+' · '+t.label+(t.map===11&&t.kind==='exit'?'':' · 봉순당에서 쉬며 다음 순찰을 준비해요');}
-  return previous(s,p,t);
- };
 })();

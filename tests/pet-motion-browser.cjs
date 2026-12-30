@@ -2,7 +2,7 @@ const fs=require('fs'),path=require('path'),assert=require('assert/strict'),{chr
 const root=path.resolve(__dirname,'..'),url=process.env.GAME_URL||'file://'+path.join(root,'index.html');
 (async()=>{const b=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN});try{
  const page=await b.newPage({viewport:process.env.PET_TOUCH?{width:390,height:844}:{width:1440,height:1000},hasTouch:!!process.env.PET_TOUCH,isMobile:!!process.env.PET_TOUCH}),errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.addInitScript(()=>{localStorage.setItem('dreamy-nights-opening-v1','seen');localStorage.setItem('dreamy-nights-settings-v1',JSON.stringify({sound:false,voice:false}));});
+ await page.addInitScript(()=>{localStorage.setItem('dreamy-nights-opening-complete-v3','complete');localStorage.setItem('dreamy-nights-settings-v1',JSON.stringify({sound:false,voice:false}));});
  await page.goto(url);await page.waitForFunction(()=>window.DreamGame?.inspect().mode==='title',{},{timeout:60000});
  await page.evaluate(()=>{const old=DreamRenderer.prototype.drawGrowthPet;window.__petFrames=[];DreamRenderer.prototype.drawGrowthPet=function(r){window.__petRenderer=this;const p=DREAM_PETS.active(r.state);if(p&&r.pet){const pose=DREAM_PET_MOTION.pose(p,r.pet,r.settings.reducedMotion);__petFrames.push({species:p.species,grown:DREAM_PETS.grown(p),kind:pose.kind,frame:pose.frame,phase:r.pet.walkPhase,x:r.pet.x,y:r.pet.y});}return old.call(this,r);};});
  await page.click('#startButton');await page.click('#confirmHero');await page.waitForFunction(()=>DreamGame.inspect().mode==='dialogue');await page.click('#dialogueSkip');await page.waitForFunction(()=>window.__petRenderer&&DreamGame.inspect().mode==='play');

@@ -40,102 +40,65 @@ window.createDreamWorld = function (api) {
         state.rpg.inventory.softScarf = 1;
         return state;
     }
+    // Choose a keeper: the picture itself is the choice. The bright side is chosen, the dark side is the other one.
     function selectHero(confirm) {
-        let choice = 'ari';
-        const name = id => id === 'ari' ? '아리' : '포포';
-        const keeperSeal = `<svg viewBox="0 0 56 64" aria-hidden="true" focusable="false">
-            <path d="M14 38 10 61 22 55 28 61 29 40M29 40 29 61 36 55 47 60 41 37" fill="#8eaaa0" stroke="#6e8c80" stroke-width="1.5" stroke-linejoin="round"/>
-            <path d="m18 44-3 11m22-11 4 11" stroke="#d0ded0" stroke-width="2" stroke-linecap="round"/>
-            <path d="M28 3 34 6 41 7 45 13 50 18 49 26 50 33 45 39 40 45 33 46 27 49 20 46 13 45 9 38 5 33 6 25 5 18 10 13 14 7 22 6Z" fill="#e4bf7b" stroke="#b79363" stroke-width="1.5" stroke-linejoin="round"/>
-            <circle cx="28" cy="26" r="18" fill="#fbebc1" stroke="#fff6da" stroke-width="2"/>
-            <circle cx="28" cy="26" r="14.5" fill="none" stroke="#dfbf83" stroke-width="1"/>
-            <path d="m28 14 3.4 7.8 8.6 1-6.4 5.6 1.8 8.3L28 32.4l-7.4 4.3 1.8-8.3-6.4-5.6 8.6-1Z" fill="#91aa96" stroke="#698878" stroke-width="1.5" stroke-linejoin="round"/>
-            <path d="m25 26 2 2 4-5" fill="none" stroke="#fff9df" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>`;
-        api.openModal('character', '꿈 지킴이 선택', `
-            <p class="choose-lead">친구를 골라, 첫 순찰을 떠나게 된 이야기를 만나보세요.</p>
-            <div class="keeper-selection"><div class="hero-choices" role="group" aria-label="함께할 꿈 지킴이 선택">
-                ${['ari', 'popo'].map(id => `<button type="button" class="hero-choice ${choice === id ? 'selected' : ''}" data-hero="${id}" aria-pressed="${choice === id}" aria-label="${name(id)} 선택" aria-describedby="heroDescription-${id}">
-                    <span class="hero-choice-status" aria-hidden="true"><span class="hero-choice-seal">${keeperSeal}</span><span class="hero-choice-status-text">${choice === id ? '출격 준비' : '지킴이 선택'}</span></span>
-                    <span class="hero-choice-art"><span class="keeper-choice-spark" aria-hidden="true">✦</span><img src="assets/${id === 'popo' ? 'popoFrontV41' : id}.webp" alt=""><canvas data-choice-canvas="${id}" width="440" height="560" aria-hidden="true"></canvas></span>
-                    <div class="hero-choice-copy"><span>${DREAM_HERO_PROFILES[id].keyword}</span><h3>${name(id)}</h3><p id="heroDescription-${id}">${DREAM_HERO_PROFILES[id].weapon}</p></div>
-                </button>`).join('')}
-            </div>
-            <div id="keeperProfile">${renderDreamHeroProfile(choice)}</div></div>
-            <div class="hero-confirm"><p>두 지킴이 모두 같은 이야기와 성장 기회를 가져요.<br>마음이 가는 친구를 골라주세요.</p><button id="confirmHero" class="primary">${name(choice)}와 모험 시작 →</button></div>
-            <span id="heroChoiceAnnouncement" class="hero-choice-announcement" role="status" aria-live="polite"></span>`, 'YOUR FIRST FOOTSTEP');
-        if(window.DREAM_LOBBY_UI)DREAM_LOBBY_UI.button($('confirmHero'),`${name(choice)}와 모험 시작`,'star','선택한 지킴이로 출발');
-        const buttons = [...document.querySelectorAll('[data-hero]')];
+        const DW = window.DREAM_WINDOWS, { at, pill, icon } = window.DREAM_WINDOW_UI, P = window.DREAM_HERO_PROFILES;
+        let choice = 'ari', story = false, said = '';
         function choose(id) {
-            const changed = choice !== id;
-            choice = id;
-            if (changed) $('keeperProfile').innerHTML = renderDreamHeroProfile(id);
-            for (const button of buttons) {
-                const selected = button.dataset.hero === choice;
-                button.classList.toggle('selected', selected);
-                button.setAttribute('aria-pressed', String(selected));
-                button.querySelector('.hero-choice-status-text').textContent = selected ? '출격 준비' : '지킴이 선택';
-            }
-            if(window.DREAM_LOBBY_UI)DREAM_LOBBY_UI.button($('confirmHero'),`${name(choice)}와 모험 시작`,'star','선택한 지킴이로 출발');else $('confirmHero').textContent = `${name(choice)}와 모험 시작 →`;
-            const selectedButton = buttons.find(b => b.dataset.hero === id);
-            selectedButton.classList.remove('choice-reveal');
-            void selectedButton.offsetWidth;
-            selectedButton.classList.add('choice-reveal');
-            selectedButton.dispatchEvent(new CustomEvent('dream-hero-choice', {bubbles:true, detail:{id}}));
-            if (changed) api.sound('stamp');
-            $('heroChoiceAnnouncement').textContent = `${name(choice)} 선택. ${DREAM_HERO_PROFILES[id].quote} 아래에서 이 친구의 이야기를 읽어보세요.`;
+            if (choice === id) { DW.play(); return; }
+            choice = id; story = false;
+            said = `${P[id].name} 선택. ${P[id].quote}`;
+            DW.play(.42); render(true, `[data-hero="${id}"]`);
+            $('stage').dispatchEvent(new CustomEvent('dream-hero-choice', { bubbles: true, detail: { id } }));
         }
-        for (const button of buttons) {
-            button.onclick = () => choose(button.dataset.hero);
-            button.onkeydown = event => {
-                if (event.code === 'ArrowLeft' || event.code === 'ArrowRight') {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    const next = buttons[event.code === 'ArrowLeft' ? 0 : 1];
-                    choose(next.dataset.hero);
-                    next.focus({ preventScroll: true });
-                    return;
+        function render(fresh, focus) {
+            const { W, H, F, SX } = DW.size(), p = P[choice], ari = choice === 'ari', other = ari ? 'popo' : 'ari';
+            const edge = W * .655, here = ari ? 'left' : 'right', top = F ? 70 : 90, off = F ? 34 : 70; // edge = how far the bright side reaches
+            const sides = ['ari', 'popo'].map(id => `<button type="button" class="side" data-hero="${id}" aria-pressed="${id === choice}" aria-label="${P[id].name} ${id === choice ? '대표 기술 보기' : '고르기'}"${at({ [id === 'ari' ? 'left' : 'right']: 0, top, width: (id === choice ? edge : W - edge) - off, height: H - top })}>${id === other ? `<span class="pill" style="${ari ? 'right' : 'left'}:${SX}px;bottom:${F ? 18 : 58}px"><span>${P[id].name} 고르기</span></span>` : ''}</button>`).join('');
+            const words = `<div${at({ i: 1, bottom: F ? 20 : 44, 'text-align': here, width: F ? 230 : 360, [here]: F ? SX : 76 })}><h1 class="jua big">${p.name}</h1><p class="sh gold1">${p.title}</p><p class="sh jua quote">“${p.quote}”</p></div>`;
+            const tools = `<div class="row0"${at({ i: 3, bottom: F ? 80 : 146, [here]: edge - (F ? 258 : 470) })}>${pill('id="heroCast"', (F ? '' : icon('star') + '대표 기술 · ') + window.DREAM_PROGRESS.names[choice].attack)}${pill('id="heroStory"', icon('book') + '이야기')}</div>`;
+            const go = `<button type="button" id="confirmHero" class="gold press"${at({ i: 4, bottom: F ? 18 : 38, [here]: edge - (F ? 262 : 498) })}>${p.name}와 모험 시작</button>`;
+            DW.show(api, 'character', '꿈 지킴이 선택', sides + words + tools + go + (story ? window.renderDreamHeroProfile(choice, pill) : '') + `<span class="sr" id="heroChoiceAnnouncement" role="status">${said}</span>`, {
+                fresh, focus: story ? '.story' : focus, redraw: () => render(), scene: { h: choice },
+                key(e) {
+                    if (e.code === 'Escape' && story) { story = false; render(false, '#heroStory'); return true; }
+                    if (!story && ['ArrowLeft', 'ArrowRight'].includes(e.code)) { e.preventDefault(); choose(e.code === 'ArrowLeft' ? 'ari' : 'popo'); return true; }
                 }
-                // The game consumes Space for movement; keep selection buttons operable.
-                if (event.code === 'Space') {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    if (!event.repeat) button.click();
-                }
-            };
+            });
+            document.querySelectorAll('[data-hero]').forEach(b => b.onclick = () => choose(b.dataset.hero));
+            $('heroCast').onclick = () => DW.play();
+            $('heroStory').onclick = () => { story = true; render(); };
+            if ($('heroStoryClose')) $('heroStoryClose').onclick = () => { story = false; render(false, '#heroStory'); };
+            $('confirmHero').onclick = () => { api.closeModal(); confirm(choice); };
         }
-        $('confirmHero').onclick = () => {
-            api.closeModal();
-            confirm(choice);
-        };
+        DW.play(.6); render(true, '#confirmHero');
     }
+    // The keeper stands in the ring with everything on. Only what is owned is on the shelf, and what can be made right now.
     function wardrobe(id = selectedLook, filter = lookFilter) {
         if (api.mode !== 'play' && !(api.mode === 'modal' && ['wardrobe', 'bag', 'npc', 'characterDetail'].includes(api.modalKind))) return;
-        if(arguments.length<2&&id!==selectedLook&&C.items[id]?.type==='costume'){filter='all';}
-        lookFilter=filter;
-        const all=Object.keys(C.items).filter(k=>C.items[k].type==='costume');
-        const ids=all.filter(k=>(filter==='all'||C.items[k].cosmeticSlot===filter)&&api.own(k)>0);
-        if(!ids.includes(id))id=ids[0]||null;
-        selectedLook=id;
-        const item=C.items[id],equipped=item&&s().world.look[item.cosmeticSlot]===id;
-        const craftable=Object.entries(C.costumeRecipes).filter(([key,cost])=>!api.own(key)&&Object.entries(cost).every(([k,n])=>api.own(k)>=n));
-        const status=key=>Object.values(s().world.look).includes(key)?'착용 중':'보유 중';
-        api.openModal('wardrobe','순찰 옷장',`<div class="wardrobe-layout"><aside class="wardrobe-preview"><span class="small-label">${s().active==='ari'?'아리':'포포'} · 현재 착용 모습</span><canvas id="lookPreview" width="360" height="390" aria-label="현재 착용한 캐릭터 모습"></canvas><button id="wardrobeDetails" class="drop-guide">동작별 착용 모습 보기</button><div class="look-slots">${Object.entries(lookSlots).map(([key,label])=>`<button data-look-slot="${key}"><small>${label}</small><b>${C.items[s().world.look[key]]?.name||'비어 있음'}</b></button>`).join('')}</div><p class="wardrobe-note">꾸미기는 외형에만 적용돼요.<br>장비 능력은 그대로 유지돼요.</p></aside><section class="wardrobe-items"><div class="look-tabs" role="group" aria-label="꾸미기 부위">${[['all','전체'],...Object.entries(lookSlots)].map(([key,label])=>`<button data-look-filter="${key}" aria-pressed="${key===filter}">${label}</button>`).join('')}</div><p class="kit-collection">내 꾸미기 ${all.filter(k=>api.own(k)>0).length}개 <span>선택하면 상세 정보를 볼 수 있어요</span></p><div class="costume-grid">${ids.map(key=>`<button data-look="${key}" data-grade="${C.items[key].grade}" aria-pressed="${key===id}" class="costume-item ${key===id?'selected':''}">${api.icon(C.items[key].icon,64)}<em class="grade-badge">${C.grades[C.items[key].grade].symbol} ${C.grades[C.items[key].grade].name}</em><b>${C.items[key].name}</b><small>${status(key)}</small></button>`).join('')||'<p class="empty-bag">아직 가진 꾸미기가 없어요.<br>모험에서 얻으면 여기에 담겨요.</p>'}</div><details class="look-crafting"><summary>모은 재료로 꾸미기 만들기</summary><p>지금 가진 재료로 만들 수 있는 물건만 보여요.</p>${craftable.map(([key,cost])=>`<article><b>${C.items[key].name}</b><p>${Object.entries(cost).map(([k,n])=>C.items[k].name+' '+n+'개').join(' · ')}</p><button class="secondary" data-craft-look="${key}">재료를 써서 만들기</button></article>`).join('')||'<p>재료를 더 모으면 만들 수 있는 꾸미기가 나타나요.</p>'}</details></section><aside class="costume-detail"><button id="lookListBack" class="kit-list-back">← 꾸미기 목록으로</button>${item?`<div class="look-detail-visual"><div class="item-preview">${api.icon(item.icon,104)}</div><div class="kit-equipped-mini"><canvas id="lookDetailPreview" width="360" height="390"></canvas><small>현재 착용 모습</small></div></div><span class="item-rarity" data-grade="${item.grade}">${C.grades[item.grade].symbol} ${C.grades[item.grade].name} · ${lookSlots[item.cosmeticSlot]}</span><h3>${item.name}</h3><p class="kit-owned">${status(id)} · 외형 꾸미기</p><p>${item.lore}</p><div class="item-effect">착용하면 캐릭터의 모습에 바로 적용돼요.</div><div class="item-actions"><button id="wearLook" class="${equipped?'secondary':'primary'}">${equipped?'벗기':'이 꾸미기 입기'}</button></div>`:'<p>가진 꾸미기를 골라주세요.</p>'}</aside></div>`,'DREAM KEEPER · WARDROBE');
-        api.preview($('lookPreview'));
-        if($('lookDetailPreview'))api.preview($('lookDetailPreview'));
-        $('wardrobeDetails').onclick=()=>api.details();
-        $('lookListBack').onclick=()=>window.DreamKit?.detail(false);
-        const reveal=()=>window.DreamKit?.detail(true,`[data-look="${id}"]`);
-        document.querySelectorAll('[data-look-filter]').forEach(b=>b.onclick=()=>{wardrobe(null,b.dataset.lookFilter);document.querySelector(`[data-look-filter="${b.dataset.lookFilter}"]`)?.focus({preventScroll:true});});
-        document.querySelectorAll('[data-look]').forEach(b=>b.onclick=()=>{wardrobe(b.dataset.look,filter);window.DreamKit?.detail(true,`[data-look="${b.dataset.look}"]`);});
-        document.querySelectorAll('[data-look-slot]').forEach(b=>b.onclick=()=>wardrobe(s().world.look[b.dataset.lookSlot],b.dataset.lookSlot));
-        if($('wearLook'))$('wearLook').onclick=()=>{s().world.look[item.cosmeticSlot]=equipped?null:id;api.sound('stamp');api.save();wardrobe(id,filter);reveal();};
-        document.querySelectorAll('[data-craft-look]').forEach(button=>button.onclick=()=>{
-            const key=button.dataset.craftLook,cost=C.costumeRecipes[key];
-            if(!cost||api.own(key)||!Object.entries(cost).every(([k,n])=>api.own(k)>=n))return;
-            Object.entries(cost).forEach(([k,n])=>api.take(k,n));api.add(key,1,false);api.sound('memory');api.save();
-            wardrobe(key,'all');window.DreamKit?.detail(true,`[data-look="${key}"]`);
+        const U = window.DREAM_BENCH, look = s().world.look, enough = k => !api.own(k) && Object.entries(C.costumeRecipes[k] || { x: 1 }).every(([m, n]) => api.own(m) >= n);
+        if (api.modalKind !== 'wardrobe') filter = 'all';
+        lookFilter = filter;
+        const on = k => look[C.items[k].cosmeticSlot] === k, ids = Object.keys(C.items).filter(k => C.items[k].type === 'costume' && (filter === 'all' || C.items[k].cosmeticSlot === filter) && (api.own(k) > 0 || enough(k))).sort((a, b) => enough(a) - enough(b));
+        if (!ids.includes(id)) id = ids.find(on) || ids[0] || null;
+        selectedLook = id;
+        const item = C.items[id], worn = item && on(id), make = item && !api.own(id), redraw = () => wardrobe(id, filter);
+        const detail = !item ? '<h1>아직 비어 있어요</h1><p class="read sh">모험에서 얻은 꾸미기가 여기에 걸려요.</p>'
+            : `${U.kind(item.grade, lookSlots[item.cosmeticSlot])}<h1>${item.name}</h1><p class="read sh">${item.lore}</p>${make ? Object.entries(C.costumeRecipes[id]).map(([k, n]) => U.cost(api.icon(C.items[k].icon, 46), C.items[k].name, api.own(k), n)).join('') + U.gold('makeLook', '만들기') : (worn ? U.now('입고 있어요') + `<div class="row0">${U.pill('id="wearLook"', '벗기')}</div>` : U.gold('wearLook', '입기'))}<p class="sm sh">꾸미기는 모습만 바꿔요. 장비의 힘은 그대로예요.</p>`;
+        U.show(api, 'wardrobe', '꾸미기', {
+            hold: '<canvas id="lookPreview" width="900" height="975" role="img" aria-label="지금 입은 모습"></canvas>', detail, redraw, scene: { h: s().active },
+            html: U.filters('look-filter', [['all', '전체'], ...Object.entries(lookSlots)], filter) + U.cells('look', '꾸미기', ids.map(k => ({ id: k, icon: api.icon(C.items[k].icon, 96), sel: k === id, grade: C.items[k].grade, mark: api.own(k) ? on(k) ? 'check' : '' : 'plus', dim: !api.own(k), label: `${C.items[k].name}, ${C.grades[C.items[k].grade].name}${on(k) ? ', 입은 중' : api.own(k) ? '' : ', 만들 수 있어요'}` })), '이 자리에는 아직 없어요.', 12),
+            on: { look: k => wardrobe(k, filter), 'look-filter': f => wardrobe(null, f) },
+            click: {
+                wearLook() { look[item.cosmeticSlot] = worn ? null : id; api.sound('equip'); api.save(); if (!worn) U.burst(); redraw(); },
+                makeLook() {
+                    if (U.busy() || !enough(id)) return;
+                    Object.entries(C.costumeRecipes[id]).forEach(([k, n]) => api.take(k, n)); api.add(id, 1, false); api.save();
+                    U.make(api, { say: '완성!', done() { api.sound('clear'); redraw(); } });
+                }
+            }
         });
+        api.preview($('lookPreview'));
     }
     function gateOpen(gate) {
         if (!gate)
@@ -153,6 +116,7 @@ window.createDreamWorld = function (api) {
             return;
         }
         api.enterMap(ex.to, false, ex.arrivalX, ex.arrivalY ?? 651);
+        if (s().map === ex.to) api.fx(api.player.x, api.player.y, 'portal');
     }
     function nearestExit() {
         return exits().filter(e => Math.abs(e.x - api.player.x) < 90 && Math.abs(api.player.y - (e.y ?? 651)) < 65).sort((a, b) => Math.abs(a.x - api.player.x) - Math.abs(b.x - api.player.x))[0] || null;
@@ -172,29 +136,6 @@ window.createDreamWorld = function (api) {
         }
         return null;
     }
-    function map(selected = s().map) {
-        if (api.mode !== 'play' && !(api.mode === 'modal' && api.modalKind === 'map'))
-            return;
-        const m = C.maps[selected], known = s().visited.includes(selected), qi = api.activeQuest(), q = C.quests[qi] || (C.chapterBridge?.next(s())?{name:'다음 밤을 준비하는 마음',map:2}:null), goal = window.DreamGame?.inspect().journey, next = route(goal?.map ?? q?.map ?? s().map);
-        api.openModal('map', s().map>=10?'몽글 오븐 마을 · 탐험 지도':'포근등대와 잠의 항구 · 탐험 지도', window.DreamAtlas.island({state:s(),selected,goal,quest:q,next,gateOpen}), s().map>=10?'OUR SECOND NIGHT · FIELD ATLAS':'OUR FIRST NIGHT · FIELD ATLAS');
-        document.querySelectorAll('[data-place]').forEach(b => b.onclick = () => map(Number(b.dataset.place)));
-        $('atlasSelect').onchange = event => { map(Number(event.target.value)); $('atlasSelect').focus(); };
-        $('islandSea').onclick = () => { api.closeModal(); $('journeyWorld').click(); };
-        $('islandLocal').onclick = () => { api.closeModal(); $('journeyLocal').click(); };
-        const mapScroll=document.querySelector('.w2-region-scroll'), selectedPin=document.querySelector('.w2-region-atlas .map-pin.selected');
-        if(mapScroll&&selectedPin)mapScroll.scrollLeft=Math.max(0,selectedPin.offsetLeft-mapScroll.clientWidth/2);
-        $('atlasTravel').onclick = () => {
-            if(s().map>=10)return;
-            if (!known || !s().flags.metLumen)
-                return;
-            if (selected === 4 && !gateOpen('bossReady')) {
-                api.toast('반장의 열쇠와 물길 복구가 필요해요.');
-                return;
-            }
-            api.closeModal();
-            api.enterMap(selected);
-        };
-    }
     const specialKinds = ['tideBell', 'windVane', 'starChart', 'archiveBook', 'waterWheel', 'treasure'];
     function isSpecial(obj) {
         return specialKinds.includes(obj.kind);
@@ -205,14 +146,14 @@ window.createDreamWorld = function (api) {
     function cleared() {
         return !api.enemies.some(e => !e.dead && !e.wild);
     }
-    function finish(flag, memory, item, dialogue) {
+    function finish(flag, memory, item, dialogue, rung) {
         if (s().flags[flag])
             return;
         s().flags[flag] = true;
         if (item)
             api.add(item);
         api.memory(memory);
-        api.sound('clear');
+        if (!rung) api.sound('clear');
         api.save();
         api.dialogue(dialogue);
         api.refresh();
@@ -228,12 +169,13 @@ window.createDreamWorld = function (api) {
             api.add('thread', 2);
             api.add(obj.id === 'tideTreasure' ? 'seaGlass' : 'dreamDust', 4);
             s().light += 20;
+            api.sound('chest');
             api.save();
             return;
         }
         if (obj.kind === 'tideBell') {
             if (s().flags.tideAttuned) {
-                api.sound('memory');
+                api.sound('note');
                 api.toast('바다의 신호가 별지도에 남아 있어요.');
                 return;
             }
@@ -244,12 +186,12 @@ window.createDreamWorld = function (api) {
             const order = [0, 2, 1];
             if (obj.index === order[w.tideStep]) {
                 w.tideStep++;
-                api.sound('memory');
+                api.sound('note');
                 api.toast('조수종 ' + w.tideStep + '/3 · 낮은 종 → 높은 종 → 가운데 종');
             }
             else {
                 w.tideStep = obj.index === 0 ? 1 : 0;
-                api.sound('jump');
+                api.sound('close');
                 api.toast('파도에 적힌 순서: 낮음 → 높음 → 가운데. 다시 들어봐요.', 4);
             }
             api.save();
@@ -265,7 +207,7 @@ window.createDreamWorld = function (api) {
                 return;
             }
             w.vanes[obj.index] = (w.vanes[obj.index] + 1) % 4;
-            api.sound('stamp');
+            api.sound('equip');
             api.toast(['서쪽', '가운데', '동쪽'][obj.index] + ' 풍향계 · ' + ['북', '동', '남', '서'][w.vanes[obj.index]] + ' / 비문의 방향: 동 → 서 → 북', 4);
             api.save();
             if (w.vanes.every((v, i) => v === [1, 3, 0][i]) && cleared())
@@ -284,7 +226,7 @@ window.createDreamWorld = function (api) {
                 api.toast('바다와 바람의 두 신호가 필요해요. 두 갈래 조사부터 마쳐요.', 4);
                 return;
             }
-            sequencePuzzle('starChart', '함께 그리는 별지도', '달이 바다를 비추고, 바람이 돌아오는 길을 잇는다.', ['☾ 달', '≈ 파도', '❋ 바람'], () => finish('starChartRead', 'chartMemory', null, 'chartSolved'));
+            window.DREAM_SMALL.stars(api, '함께 그리는 별지도', ['', '달이', ' ', '바다를', ' 비추고, ', '바람이', ' 돌아오는 길을 잇는다.'], [['moon', '달'], ['sea', '파도'], ['wind', '바람']], () => finish('starChartRead', 'chartMemory', null, 'chartSolved'));
             return;
         }
         if (obj.kind === 'archiveBook') {
@@ -315,60 +257,8 @@ window.createDreamWorld = function (api) {
                 api.toast('물길의 어둑이를 정화해서 수차 주변을 정리해주세요.');
                 return;
             }
-            pipePuzzle();
+            window.DREAM_SMALL.pipes(api, () => finish('bridgeOpened', 'waterMemory', null, 'bridgeSolved', true)); // the wheel has already rung
         }
-    }
-    function sequencePuzzle(kind, title, clue, labels, complete) {
-        let progress = 0;
-        api.openModal(kind, title, `<div class="story-puzzle"><div class="puzzle-emblem">✧</div><p>${clue}</p><div id="puzzleProgress" class="puzzle-progress">○　○　○</div><div class="puzzle-buttons">${labels.map((name, i) => `<button data-puzzle="${i}">${name}</button>`).join('')}</div><p id="puzzleHint">기억에 적힌 순서대로 신호를 이어주세요.</p></div>`, 'A MEMORY BECOMES A PATH');
-        document.querySelectorAll('[data-puzzle]').forEach(b => b.onclick = () => {
-            if (Number(b.dataset.puzzle) !== progress) {
-                $('puzzleHint').textContent = '천천히 떠올려요. ' + labels[progress] + '의 차례예요.';
-                return;
-            }
-            progress++;
-            api.sound('memory');
-            $('puzzleProgress').textContent = Array.from({ length: 3 }, (_, i) => i < progress ? '✦' : '○').join('　');
-            if (progress === 3) {
-                api.closeModal();
-                complete();
-            }
-        });
-    }
-    function pipePuzzle() {
-        let valves = [0, 0, 0];
-        api.openModal('pipes', '다시 이어지는 꿈빛 물길', `<div class="story-puzzle"><div class="puzzle-emblem">⌁</div><p>반장의 도면: <b>첫 밸브 동쪽 → 가운데 남쪽 → 마지막 동쪽</b><br>밸브를 돌려 물이 등대까지 흐르게 해주세요.</p><div class="valve-row">${valves.map((_, i) => `<button data-valve="${i}"><small>${i + 1}번 밸브</small><strong>↑</strong><span>북</span></button>`).join('')}</div><button id="openWater" class="primary">물길 열어보기</button><p id="pipeHint">밸브를 한 번 누르면 시계 방향으로 돌아가요.</p></div>`, 'THE WAY BACK HOME');
-        document.querySelectorAll('[data-valve]').forEach(b => b.onclick = () => {
-            const i = Number(b.dataset.valve);
-            valves[i] = (valves[i] + 1) % 4;
-            b.querySelector('strong').textContent = ['↑', '→', '↓', '←'][valves[i]];
-            b.querySelector('span').textContent = ['북', '동', '남', '서'][valves[i]];
-            api.sound('stamp');
-        });
-        $('openWater').onclick = () => {
-            if (!valves.every((n, i) => n === [1, 2, 1][i])) {
-                $('pipeHint').textContent = '아직 이어지지 않은 관이 있어요. 동 → 남 → 동 방향을 확인해요.';
-                return;
-            }
-            api.closeModal();
-            finish('bridgeOpened', 'waterMemory', null, 'bridgeSolved');
-        };
-    }
-    function missionsHTML() {
-        const now = api.activeQuest(), current = C.quests[now < 0 ? C.quests.length - 1 : now], html = [];
-        for (let act = 1; act <= 4; act++) {
-            const quests = C.quests.map((q, i) => ({ ...q, i })).filter(q => q.act === act);
-            html.push(`<div class="act-heading"><b>${C.acts[act]}</b><span>${quests.filter(q => api.questComplete(q.i)).length}/${quests.length}</span></div>`);
-            if (act > current.act) {
-                html.push('<p class="future-act">앞선 이야기에서 단서를 찾으면 다음 장이 열려요.</p>');
-                continue;
-            }
-            for (const q of quests) {
-                const complete = api.questComplete(q.i), claimed = s().claimed.includes(q.i);
-                html.push(`<div class="mission-row ${complete ? 'done' : ''} ${q.i === now ? 'current-mission' : ''}"><span class="mission-check">${complete ? '✓' : q.i === now ? '→' : '○'}</span><div><b>${q.name}</b><p>${q.description} &nbsp; ${api.questCount(q.i)}/${q.goal}</p></div><button class="stamp" data-claim="${q.i}" ${!complete || claimed ? 'disabled' : ''}>${claimed ? '도장 완료' : complete ? '꿈도장 찍기' : '꿈빛 +' + q.reward}</button></div>`);
-            }
-        }
-        return html.join('');
     }
     function update() {
         const state = s();
@@ -396,5 +286,5 @@ window.createDreamWorld = function (api) {
             return false;
         });
     }
-    return { initialize, migrate, selectHero, wardrobe, gateOpen, exits, travel, nearestExit, route, map, isSpecial, label, interact, missionsHTML, update };
+    return { initialize, migrate, selectHero, wardrobe, gateOpen, exits, travel, nearestExit, route, isSpecial, label, interact, update };
 };
